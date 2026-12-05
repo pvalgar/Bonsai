@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonsai · Fotos</title>
+<style>
+  :root { --verde:#2f5d3a; --verde-claro:#e8f0e9; --borde:#cfd6d0; --fondo:#f6f7f5; --error:#a12626; --ok:#1f6b34; --aviso:#8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 system-ui, sans-serif; background:var(--fondo); color:#222; }
+  header { background:var(--verde); color:#fff; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  header h1 { margin:0; font-size:18px; }
+  header a, header button { color:#fff; }
+  header button { background:transparent; border:1px solid #fff8; }
+  button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--verde); background:var(--verde); color:#fff; cursor:pointer; }
+  button.sec { background:#fff; color:var(--verde); }
+  button:disabled { opacity:.5; cursor:default; }
+  input, select { font:inherit; width:100%; padding:7px 9px; border:1px solid var(--borde); border-radius:6px; background:#fff; }
+  label { display:block; font-size:13px; color:#444; margin-bottom:3px; }
+  .hidden { display:none !important; }
+
+  #login { max-width:340px; margin:60px auto; background:#fff; padding:22px; border-radius:10px; border:1px solid var(--borde); }
+  #login h2 { margin-top:0; }
+  #login .campo { margin-bottom:12px; }
+
+  main { max-width:1100px; margin:16px auto; padding:0 16px; }
+  .panel { background:#fff; border:1px solid var(--borde); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .panel h2 { margin:0 0 12px; font-size:16px; color:var(--verde); }
+  .fila { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+  .fila > div { flex:1 1 240px; }
+  .fila > .auto { flex:0 0 auto; }
+  .nota { font-size:12px; color:#666; margin-top:4px; }
+  #zona-drop { border:2px dashed var(--borde); border-radius:10px; padding:26px; text-align:center; color:#555; }
+  #zona-drop.sobre { background:var(--verde-claro); border-color:var(--verde); }
+  #msg { font-size:14px; margin-top:8px; }
+  #msg.error { color:var(--error); } #msg.ok { color:var(--ok); }
+
+  #rejilla { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:12px; margin-top:14px; }
+  .foto { border:1px solid var(--borde); border-radius:8px; overflow:hidden; background:#fff; font-size:12px; }
+  .foto img { width:100%; height:130px; object-fit:cover; display:block; background:#eee; }
+  .foto .cuerpo { padding:6px 8px; }
+  .foto .nombre { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#555; }
+  .foto input { font-size:12px; padding:4px 6px; margin-top:4px; }
+  .foto .estado { margin-top:4px; font-weight:600; }
+  .foto.ok { border-color:var(--ok); } .foto.ok .estado { color:var(--ok); }
+  .foto.error { border-color:var(--error); } .foto.error .estado { color:var(--error); }
+  .foto.aviso .estado { color:var(--aviso); }
+  .foto .quitar { float:right; padding:0 6px; font-size:12px; }
+  progress { width:100%; height:10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌳 Bonsai · Fotos</h1>
+  <div><span id="usuario"></span> <button id="btn-salir" class="hidden">Salir</button></div>
+</header>
+
+<!-- ===== Inicio de sesión ===== -->
+<section id="login">
+  <h2>Iniciar sesión</h2>
+  <form id="form-login">
+    <div class="campo"><label for="email">Correo</label><input id="email" type="email" autocomplete="username" required></div>
+    <div class="campo"><label for="pass">Contraseña</label><input id="pass" type="password" autocomplete="current-password" required></div>
+    <button type="submit">Entrar</button>
+    <p id="login-msg" style="color:#a12626"></p>
+  </form>
+</section>
+
+<!-- ===== Aplicación ===== -->
+<main id="app" class="hidden">
+
+  <div class="panel">
+    <h2>1. Bonsai y carpeta maestra</h2>
+    <div class="fila">
+      <div>
+        <label for="sel-bonsai">Bonsai</label>
+        <select id="sel-bonsai"></select>
+        <div class="nota" id="info-bonsai"></div>
+      </div>
+      <div>
+        <label>Carpeta maestra de originales (en el PC)</label>
+        <div class="fila" style="gap:8px">
+          <div style="flex:1 1 120px"><input id="carpeta-nombre" readonly placeholder="Sin elegir"></div>
+          <div class="auto"><button id="btn-carpeta" type="button" class="sec">Elegir…</button></div>
+        </div>
+        <div class="nota" id="nota-carpeta"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>2. Fotos</h2>
+    <div id="zona-drop">
+      Arrastra aquí las fotos o
+      <button id="btn-fotos" type="button" class="sec">elegir archivos</button>
+      <input id="archivos" type="file" accept="image/jpeg,image/png,image/heic,image/webp" multiple class="hidden">
+      <div class="nota">La fecha se lee del EXIF; puedes corregirla antes de subir. Numeración y orden: por fecha.</div>
+    </div>
+    <div id="rejilla"></div>
+    <div class="fila" style="margin-top:14px">
+      <div class="auto"><button id="btn-subir" type="button" disabled>Subir fotos</button></div>
+      <div class="auto"><button id="btn-limpiar" type="button" class="sec" disabled>Vaciar lista</button></div>
+      <div><progress id="progreso" value="0" max="1" class="hidden"></progress></div>
+    </div>
+    <div id="msg"></div>
+  </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7/dist/lite.umd.js"></script>
+<script>
+// Solo la URL y la clave publishable (pública). NUNCA pegar aquí la clave secret / service_role.
+const SUPABASE_URL = 'https://rglkiuycwnvillvrmnfs.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Uc9OdPhfDrgAR0hGg2k39w_VbsJpC1L';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const LADO_MAX = 1600;        // píxeles del lado mayor en la versión reducida
+const CALIDAD = 0.85;         // calidad JPEG
+const BUCKET = 'fotos';
+
+const $ = id => document.getElementById(id);
+const estado = { bonsais: [], items: [], carpeta: null, subiendo: false };
+
+function msg(t, tipo) { const m = $('msg'); m.textContent = t || ''; m.className = tipo || ''; }
+const pad = (n, l) => String(n).padStart(l, '0');
+// Date -> valor de <input type="datetime-local"> en hora local
+function aLocalInput(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth()+1,2)}-${pad(d.getDate(),2)}T${pad(d.getHours(),2)}:${pad(d.getMinutes(),2)}:${pad(d.getSeconds(),2)}`;
+}
+
+// ---------- sesión ----------
+async function mostrarSegunSesion(sesion) {
+  const dentro = !!sesion;
+  $('login').classList.toggle('hidden', dentro);
+  $('app').classList.toggle('hidden', !dentro);
+  $('btn-salir').classList.toggle('hidden', !dentro);
+  $('usuario').textContent = dentro ? sesion.user.email : '';
+  if (dentro) await cargarBonsais();
+}
+$('form-login').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  $('login-msg').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
+  if (error) $('login-msg').textContent = 'No se pudo entrar: ' + error.message;
+});
+$('btn-salir').addEventListener('click', () => sb.auth.signOut());
+// Sin devolver la promesa y fuera del callback: consultar Supabase dentro de él puede bloquear la sesión.
+sb.auth.onAuthStateChange((_ev, s) => { setTimeout(() => mostrarSegunSesion(s), 0); });
+sb.auth.getSession().then(({ data }) => mostrarSegunSesion(data.session));
+
+// ---------- bonsais ----------
+async function cargarBonsais() {
+  const { data, error } = await sb.from('bonsais').select('id,codigo,nombre,activa').order('codigo');
+  if (error) { msg('Error al cargar bonsais: ' + error.message, 'error'); return; }
+  estado.bonsais = data;
+  const previo = $('sel-bonsai').value;
+  const sel = $('sel-bonsai'); sel.replaceChildren();
+  data.forEach(b => {
+    const o = document.createElement('option');
+    o.value = b.id; o.textContent = `${b.codigo} · ${b.nombre}` + (b.activa ? '' : ' (baja)');
+    sel.appendChild(o);
+  });
+  if (previo) sel.value = previo;
+  await infoBonsai();
+  await recuperarCarpeta();
+}
+function bonsaiSel() { return estado.bonsais.find(b => b.id === $('sel-bonsai').value); }
+async function infoBonsai() {
+  const b = bonsaiSel(); if (!b) { $('info-bonsai').textContent = ''; return; }
+  const { count, error } = await sb.from('fotos').select('id', { count: 'exact', head: true }).eq('bonsai_id', b.id);
+  $('info-bonsai').textContent = error ? '' : `Fotos ya registradas: ${count}`;
+}
+$('sel-bonsai').addEventListener('change', infoBonsai);
+
+// ---------- carpeta maestra (File System Access API; se recuerda en IndexedDB) ----------
+const SOPORTA_CARPETA = 'showDirectoryPicker' in window;
+const idb = {
+  abrir: () => new Promise((ok, ko) => { const r = indexedDB.open('bonsai-fotos', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }),
+  async get(k) { const db = await this.abrir(); return new Promise((ok, ko) => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); },
+  async set(k, v) { const db = await this.abrir(); return new Promise((ok, ko) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => ko(t.error); }); },
+};
+function pintarCarpeta(texto, nota) { $('carpeta-nombre').value = texto || ''; $('nota-carpeta').textContent = nota || ''; }
+async function recuperarCarpeta() {
+  if (!SOPORTA_CARPETA) { pintarCarpeta('', 'Este navegador no puede copiar a una carpeta: usa Chrome o Edge. Se subirán solo las versiones reducidas y tendrás que guardar los originales a mano.'); return; }
+  try { estado.carpeta = await idb.get('carpeta'); } catch { estado.carpeta = null; }
+  if (estado.carpeta) pintarCarpeta(estado.carpeta.name, 'Se pedirá permiso de escritura al subir. Originales en <carpeta>/<código>/<código>-NNNN.ext');
+  else pintarCarpeta('', 'Elige la carpeta donde guardas los originales (p. ej. fotos_originales). Cada bonsai tendrá su subcarpeta con el código.');
+}
+$('btn-carpeta').addEventListener('click', async () => {
+  if (!SOPORTA_CARPETA) return;
+  try {
+    estado.carpeta = await showDirectoryPicker({ id: 'bonsai-originales', mode: 'readwrite' });
+    await idb.set('carpeta', estado.carpeta);
+    pintarCarpeta(estado.carpeta.name, 'Originales en <carpeta>/<código>/<código>-NNNN.ext');
+  } catch (e) { if (e.name !== 'AbortError') msg('No se pudo elegir la carpeta: ' + e.message, 'error'); }
+});
+async function permisoCarpeta() {
+  if (!estado.carpeta) return false;
+  const op = { mode: 'readwrite' };
+  if ((await estado.carpeta.queryPermission(op)) === 'granted') return true;
+  return (await estado.carpeta.requestPermission(op)) === 'granted';
+}
+
+// ---------- selección de fotos ----------
+$('btn-fotos').addEventListener('click', () => $('archivos').click());
+$('archivos').addEventListener('change', ev => { anadir([...ev.target.files]); ev.target.value = ''; });
+const drop = $('zona-drop');
+['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('sobre'); }));
+['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('sobre'); }));
+drop.addEventListener('drop', ev => anadir([...ev.dataTransfer.files]));
+
+async function anadir(archivos) {
+  archivos = archivos.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
+  if (!archivos.length) return;
+  msg('Leyendo fechas…');
+  for (const f of archivos) {
+    if (estado.items.some(i => i.file.name === f.name && i.file.size === f.size)) continue;
+    let fecha = null, origen = 'exif';
+    try {
+      const ex = await exifr.parse(f, ['DateTimeOriginal', 'CreateDate']);
+      fecha = ex?.DateTimeOriginal || ex?.CreateDate || null;
+    } catch { /* sin EXIF */ }
+    if (!fecha) { fecha = new Date(f.lastModified); origen = 'archivo'; }
+    estado.items.push({ file: f, fecha, origen, url: URL.createObjectURL(f), estado: '', clase: '', hecho: false });
+  }
+  estado.items.sort((a, b) => a.fecha - b.fecha);
+  pintar(); msg('');
+}
+
+function pintar() {
+  const r = $('rejilla'); r.replaceChildren();
+  estado.items.forEach((it, idx) => {
+    const d = document.createElement('div');
+    d.className = 'foto ' + (it.clase || (it.origen === 'archivo' ? 'aviso' : ''));
+    const img = document.createElement('img'); img.src = it.url; img.alt = ''; img.loading = 'lazy';
+    const c = document.createElement('div'); c.className = 'cuerpo';
+    const q = document.createElement('button'); q.className = 'quitar sec'; q.textContent = '✕'; q.title = 'Quitar';
+    q.disabled = estado.subiendo; q.onclick = () => { URL.revokeObjectURL(it.url); estado.items.splice(idx, 1); pintar(); };
+    const n = document.createElement('div'); n.className = 'nombre'; n.textContent = it.file.name; n.title = it.file.name;
+    const f = document.createElement('input'); f.type = 'datetime-local'; f.step = 1; f.value = aLocalInput(it.fecha); f.disabled = it.hecho || estado.subiendo;
+    f.onchange = () => { const v = new Date(f.value); if (!isNaN(v)) { it.fecha = v; it.origen = 'exif'; } };
+    const e = document.createElement('div'); e.className = 'estado';
+    e.textContent = it.estado || (it.origen === 'archivo' ? 'Sin EXIF: fecha del archivo, revísala' : '');
+    c.append(q, n, f, e); d.append(img, c); r.appendChild(d);
+  });
+  const pendientes = estado.items.some(i => !i.hecho);
+  $('btn-subir').disabled = !pendientes || estado.subiendo;
+  $('btn-limpiar').disabled = !estado.items.length || estado.subiendo;
+}
+$('btn-limpiar').addEventListener('click', () => { estado.items.forEach(i => URL.revokeObjectURL(i.url)); estado.items = []; pintar(); msg(''); });
+
+// ---------- reducción ----------
+async function reducir(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const k = Math.min(1, LADO_MAX / Math.max(bmp.width, bmp.height));
+  const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(bmp, 0, 0, w, h); bmp.close();
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', CALIDAD));
+  if (!blob) throw new Error('No se pudo reducir la imagen');
+  return { blob, ancho: w, alto: h };
+}
+
+// ---------- copia del original a la carpeta maestra ----------
+async function guardarOriginal(codigo, numero, file) {
+  const ext = (file.name.match(/\.[A-Za-z0-9]+$/)?.[0] || '.jpg').toLowerCase();
+  const sub = await estado.carpeta.getDirectoryHandle(String(codigo), { create: true });
+  const nombre = `${codigo}-${pad(numero, 4)}${ext}`;
+  try { await sub.getFileHandle(nombre); throw new Error('Ya existe ' + nombre + ' en la carpeta maestra'); }
+  catch (e) { if (e.name !== 'NotFoundError') throw e; }
+  const fh = await sub.getFileHandle(nombre, { create: true });
+  const w = await fh.createWritable(); await w.write(file); await w.close();
+  return nombre;
+}
+
+// ---------- subida ----------
+$('btn-subir').addEventListener('click', async () => {
+  const b = bonsaiSel(); if (!b) { msg('Elige un bonsai.', 'error'); return; }
+  let copiar = false;
+  if (SOPORTA_CARPETA) {
+    if (!estado.carpeta) { msg('Elige primero la carpeta maestra de originales.', 'error'); return; }
+    if (!(await permisoCarpeta())) { msg('Sin permiso de escritura en la carpeta maestra.', 'error'); return; }
+    copiar = true;
+  }
+  estado.subiendo = true; pintar();
+  const pend = estado.items.filter(i => !i.hecho).sort((a, c) => a.fecha - c.fecha);
+  const prog = $('progreso'); prog.classList.remove('hidden'); prog.max = pend.length; prog.value = 0;
+  msg('Subiendo…');
+
+  // siguiente número libre del bonsai
+  const { data: ult, error: e0 } = await sb.from('fotos').select('numero').eq('bonsai_id', b.id).order('numero', { ascending: false }).limit(1);
+  if (e0) { msg('Error: ' + e0.message, 'error'); estado.subiendo = false; pintar(); return; }
+  let numero = ult.length ? ult[0].numero : 0;
+  let ok = 0, fallos = 0;
+
+  for (const it of pend) {
+    it.clase = ''; it.estado = 'Procesando…'; pintar();
+    let inc = false;
+    try {
+      // duplicada (mismo nombre original ya registrado en este bonsai)
+      const { data: dup, error: ed } = await sb.from('fotos').select('numero').eq('bonsai_id', b.id).eq('ruta_original', it.file.name).limit(1);
+      if (ed) throw ed;
+      if (dup.length) { it.hecho = true; it.clase = 'aviso'; it.estado = `Ya subida (nº ${dup[0].numero})`; ok++; prog.value++; pintar(); continue; }
+
+      numero++; inc = true;
+      const { blob, ancho, alto } = await reducir(it.file);
+      const ruta = `${b.codigo}/${pad(numero, 4)}.jpg`;
+      const up = await sb.storage.from(BUCKET).upload(ruta, blob, { contentType: 'image/jpeg', upsert: false });
+      if (up.error) throw up.error;
+
+      const ins = await sb.from('fotos').insert({
+        bonsai_id: b.id, numero, fecha_foto: it.fecha.toISOString(),
+        ruta_original: it.file.name, ruta_storage: ruta, ancho, alto,
+      });
+      if (ins.error) { await sb.storage.from(BUCKET).remove([ruta]); throw ins.error; }
+
+      let extra = '';
+      if (copiar) {
+        try { await guardarOriginal(b.codigo, numero, it.file); }
+        catch (e) { extra = ' · ⚠ original NO copiado: ' + e.message; it.clase = 'aviso'; }
+      }
+      it.hecho = true; it.clase = it.clase || 'ok'; it.estado = `✔ Foto nº ${numero}` + extra; ok++;
+    } catch (e) {
+      if (inc) numero--;
+      it.clase = 'error'; it.estado = '✖ ' + (e.message || e); fallos++;
+    }
+    prog.value++; pintar();
+  }
+  estado.subiendo = false; prog.classList.add('hidden'); pintar();
+  msg(`${ok} foto(s) procesada(s)` + (fallos ? `, ${fallos} con error (revísalas y vuelve a pulsar Subir).` : '.'), fallos ? 'error' : 'ok');
+  infoBonsai();
+});
+</script>
+</body>
+</html>
