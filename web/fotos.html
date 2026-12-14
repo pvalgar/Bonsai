@@ -101,7 +101,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/exifr@7/dist/lite.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7/dist/full.umd.js"></script>
 <script>
 // Solo la URL y la clave publishable (pública). NUNCA pegar aquí la clave secret / service_role.
 const SUPABASE_URL = 'https://rglkiuycwnvillvrmnfs.supabase.co';
@@ -179,13 +179,17 @@ async function anadir(archivos) {
   msg('Leyendo fechas…');
   for (const f of archivos) {
     if (estado.items.some(i => i.file.name === f.name && i.file.size === f.size)) continue;
-    let fecha = null, origen = 'exif';
+    let fecha = null, origen = 'exif', motivo = '';
     try {
-      const ex = await exifr.parse(f, ['DateTimeOriginal', 'CreateDate']);
-      fecha = ex?.DateTimeOriginal || ex?.CreateDate || null;
-    } catch { /* sin EXIF */ }
+      if (typeof exifr === 'undefined') throw new Error('la librería exifr no se cargó (¿bloqueador o sin conexión?)');
+      // Sin lista de etiquetas: así se leen todas las secciones y no se pierde la fecha por la forma de pedirla.
+      const ex = await exifr.parse(f);
+      const cand = ex && [ex.DateTimeOriginal, ex.CreateDate, ex.DateTimeDigitized, ex.ModifyDate];
+      const v = cand && cand.map(x => (x instanceof Date ? x : (x ? new Date(String(x).replace(/^(\d{4}):(\d\d):(\d\d)/, '$1-$2-$3')) : null))).find(x => x && !isNaN(x));
+      if (v) fecha = v; else motivo = ex ? 'el archivo tiene metadatos pero ninguna fecha' : 'sin metadatos EXIF en el archivo';
+    } catch (e) { motivo = e.message || String(e); console.error('EXIF', f.name, e); }
     if (!fecha) { fecha = new Date(f.lastModified); origen = 'archivo'; }
-    estado.items.push({ file: f, fecha, origen, url: URL.createObjectURL(f), estado: '', clase: '', hecho: false });
+    estado.items.push({ file: f, fecha, origen, motivo, url: URL.createObjectURL(f), estado: '', clase: '', hecho: false });
   }
   estado.items.sort((a, b) => a.fecha - b.fecha);
   pintar(); msg('');
@@ -204,7 +208,7 @@ function pintar() {
     const f = document.createElement('input'); f.type = 'datetime-local'; f.step = 1; f.value = aLocalInput(it.fecha); f.disabled = it.hecho || estado.subiendo;
     f.onchange = () => { const v = new Date(f.value); if (!isNaN(v)) { it.fecha = v; it.origen = 'exif'; } };
     const e = document.createElement('div'); e.className = 'estado';
-    e.textContent = it.estado || (it.origen === 'archivo' ? 'Sin EXIF: fecha del archivo, revísala' : '');
+    e.textContent = it.estado || (it.origen === 'archivo' ? 'Sin fecha EXIF (' + it.motivo + '): fecha del archivo, revísala' : '');
     c.append(q, n, f, e); d.append(img, c); r.appendChild(d);
   });
   const pendientes = estado.items.some(i => !i.hecho);
