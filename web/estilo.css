@@ -1,0 +1,77 @@
+/* Diseño común de las páginas. Cada página toma el color de su icono del inicio (data-pagina en <html>). */
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:ital,wght@0,400;0,600;1,400;1,600&display=swap');
+html[data-pagina="fichas"]{--c:#3E8E5A;--sombra:#2A613D;--verde:#245536;--texto:#213D35;--gris:#53685F;--verde-claro:#DDEAE4;--campo:#EDF3F0;--panel:#F0F5F2;--borde:#C9DDD2;--cab:#FFFFFF}
+html[data-pagina="ficha"]{--c:#D27026;--sombra:#9E521A;--verde:#8F4710;--texto:#4A2A12;--gris:#76604F;--verde-claro:#F8E6D7;--campo:#FAF0E8;--panel:#FCF4ED;--borde:#EFD6C1;--cab:#FFFFFF}
+html[data-pagina="especies"]{--c:#F5BC14;--sombra:#C19208;--verde:#5C4700;--texto:#3F3305;--gris:#6E6440;--verde-claro:#FBEFC4;--campo:#FBF5DF;--panel:#FDF8E6;--borde:#EEDF9E;--cab:#4A3800}
+html[data-pagina="caracteristicas"]{--c:#CD3B22;--sombra:#952817;--verde:#8E2414;--texto:#4A1B12;--gris:#765A54;--verde-claro:#F8DDD7;--campo:#FAECE9;--panel:#FCF1EE;--borde:#EFCFC8;--cab:#FFFFFF}
+html[data-pagina="fotos"]{--c:#2F75AD;--sombra:#22577F;--verde:#1E4F78;--texto:#1F3B4D;--gris:#4E6675;--verde-claro:#DCEAF5;--campo:#EAF2F9;--panel:#EFF5FA;--borde:#C9DDED;--cab:#FFFFFF}
+html[data-pagina="fichas"]{--icono:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='3' width='14' height='18' rx='2'/%3E%3Cpath d='M9 8h6M9 12h6M9 16h4'/%3E%3C/svg%3E")}
+html[data-pagina="ficha"]{--icono:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4'/%3E%3C/svg%3E")}
+html[data-pagina="especies"]{--icono:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234A3800' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21v-9M12 12C12 7 8 5 4 5c0 5 4 7 8 7zM12 15c0-5 4-7 8-7 0 5-4 7-8 7z'/%3E%3C/svg%3E")}
+html[data-pagina="caracteristicas"]{--icono:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19C5 9 11 4 20 4c0 10-6 16-15 15zM5 19L15 9'/%3E%3C/svg%3E")}
+html[data-pagina="fotos"]{--icono:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E")}
+
+html[data-pagina] body{background:var(--c);color:var(--texto);font-family:Nunito,system-ui,sans-serif;min-height:100vh}
+html[data-pagina] header{background:transparent;color:var(--cab);padding:10px 20px;flex-wrap:wrap;gap:8px}
+html[data-pagina] header h1{font:600 28px/1 Fredoka,sans-serif}
+html[data-pagina] header h1 a{color:var(--cab);text-decoration:none}
+html[data-pagina] header #usuario{display:none}
+html[data-pagina] header button{color:var(--cab);background:transparent;border:1.5px solid var(--cab);border-radius:999px;min-height:44px;padding:0 16px;font-size:17px;font-weight:600}
+#menu{display:flex;gap:2px;overflow-x:auto;max-width:100%}
+#menu a{display:flex;align-items:center;min-height:44px;padding:0 13px;border-radius:999px;color:var(--cab);text-decoration:none;font-size:17px;font-weight:600;white-space:nowrap}
+#menu a:hover{background:#ffffff33}
+#menu a.activa{background:#FFFFFF;color:var(--texto)}
+@media (max-width:1180px){header #menu{order:3;flex-basis:100%}}
+@media (max-width:700px){html[data-pagina] header{padding:10px 16px}html[data-pagina] header h1{font-size:22px}html[data-pagina] header button{font-size:14px}#menu a{font-size:14px}}
+
+html[data-pagina] #app{padding:12px 40px 32px;gap:20px;max-width:1340px}
+html[data-pagina] aside, html[data-pagina] main:not(#app), html[data-pagina] #app main, html[data-pagina] .panel, html[data-pagina] #login{background:#FFFFFF;border:0;border-radius:22px;box-shadow:0 4px 0 var(--sombra)}
+html[data-pagina] aside{padding:16px}
+html[data-pagina] #app main{padding:26px 28px;min-width:0}
+html[data-pagina] aside::after{content:"";display:block;width:190px;aspect-ratio:950/1314;margin:14px auto 0;background:url(bonsai-halo.webp) center/contain no-repeat}
+html[data-pagina] #filtro{border:0;border-radius:999px;background:var(--campo);min-height:44px;padding:0 14px}
+html[data-pagina] #lista li{min-height:44px;align-items:center;border-radius:12px;padding:6px 10px}
+html[data-pagina] #lista li::before{content:"";flex:0 0 10px;height:10px;border-radius:99px;background:var(--c)}
+html[data-pagina] #lista li:hover{background:var(--campo)}
+html[data-pagina] #lista li.sel{background:var(--verde-claro)}
+html[data-pagina] main h2{font:600 26px/1.2 Fredoka,sans-serif;color:var(--texto);margin:0 0 20px}
+html[data-pagina] main h2#titulo, html[data-pagina] main h2#caract-titulo, html[data-pagina="especies"] main h2, html[data-pagina="fotos"] .panel:first-child h2{display:flex;align-items:center;gap:14px;min-height:52px}
+html[data-pagina] main h2#titulo::before, html[data-pagina] main h2#caract-titulo::before, html[data-pagina="especies"] main h2::before, html[data-pagina="fotos"] .panel:first-child h2::before{content:"";flex:0 0 52px;height:52px;border-radius:14px;background:var(--c) var(--icono) center/26px no-repeat}
+html[data-pagina] input:not([type=checkbox]), html[data-pagina] select, html[data-pagina] textarea{border:1px solid var(--borde);border-radius:12px;min-height:44px;color:var(--texto)}
+html[data-pagina] .foto input{min-height:34px}
+html[data-pagina] input[type=checkbox]{width:22px;height:22px;accent-color:var(--verde)}
+html[data-pagina] label{color:var(--gris)}
+html[data-pagina] .nota{color:var(--gris)}
+html[data-pagina] a{color:var(--verde)}
+html[data-pagina] #menu a, html[data-pagina] header h1 a{color:var(--cab)}
+html[data-pagina] #menu a.activa{color:var(--texto)}
+html[data-pagina] fieldset{border:0;border-radius:16px;background:var(--panel);margin:0 0 14px;padding:4px 16px 6px;min-width:0}
+html[data-pagina] legend{float:left;width:100%;padding:10px 0;color:var(--texto);font:600 17px Fredoka,sans-serif}
+html[data-pagina] legend + *{clear:both}
+html[data-pagina] button:not(header button):not(.quitar), html[data-pagina] a.boton{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid var(--verde);font-weight:600}
+html[data-pagina] a.boton{background:var(--verde);color:#fff}
+html[data-pagina] dl.datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+html[data-pagina] dl.datos > div{background:var(--panel);border-radius:14px;padding:12px 14px;min-width:0;overflow-wrap:anywhere}
+html[data-pagina] dl.datos dt{color:var(--gris);font-size:13px}
+html[data-pagina] dl.datos dd{margin:3px 0 0;font-size:16px;font-weight:600}
+html[data-pagina] #bloque-caract{border:0;padding:0;margin:0}
+html[data-pagina] #caract-campos h4{margin:0;padding:14px 16px 10px;background:var(--panel);border-radius:16px 16px 0 0;font:600 17px Fredoka,sans-serif;color:var(--texto)}
+html[data-pagina] #caract-campos h4 + .rejilla{background:var(--panel);border-radius:0 0 16px 16px;padding:0 16px 16px;margin-bottom:14px}
+html[data-pagina="fotos"] main#app{padding:12px 40px 32px}
+html[data-pagina="fotos"] .panel{padding:22px 24px}
+html[data-pagina="fotos"] .panel h2{font-size:20px;color:var(--texto)}
+html[data-pagina="fotos"] .panel:first-child h2{font-size:26px}
+html[data-pagina="fotos"] #zona-drop{border-color:var(--c);border-radius:16px;color:var(--texto)}
+html[data-pagina="fotos"] .foto{border-radius:16px}
+html[data-pagina] #login{width:calc(100% - 32px);max-width:360px;padding:24px}
+html[data-pagina] #login h2{font-family:Fredoka,sans-serif;font-weight:600}
+@media (max-width:760px){
+  html[data-pagina] #app, html[data-pagina="fotos"] main#app{padding:8px 16px 24px;gap:16px}
+  html[data-pagina] #app main{padding:18px 16px}
+  html[data-pagina] aside::after{display:none}
+  html[data-pagina] aside #lista{max-height:32vh}
+  html[data-pagina="fotos"] .panel{padding:18px 16px}
+  html[data-pagina] main h2{font-size:22px}
+}
+@media (max-width:420px){html[data-pagina] dl.datos{gap:10px}}
+html[data-pagina] a.boton + a.boton{background:#fff;color:var(--verde)}

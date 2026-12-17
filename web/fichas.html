@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es" data-pagina="fichas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonsai · Fichas</title>
+<style>
+  :root { --verde:#2f5d3a; --verde-claro:#e8f0e9; --borde:#cfd6d0; --fondo:#f6f7f5; --error:#a12626; --ok:#1f6b34; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 system-ui, sans-serif; background:var(--fondo); color:#222; }
+  header { background:var(--verde); color:#fff; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  header h1 { margin:0; font-size:18px; }
+  header button { background:transparent; color:#fff; border:1px solid #fff8; }
+  button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--verde); background:var(--verde); color:#fff; cursor:pointer; }
+  button.sec { background:#fff; color:var(--verde); }
+  button:disabled { opacity:.5; cursor:default; }
+  input, select, textarea { font:inherit; width:100%; padding:7px 9px; border:1px solid var(--borde); border-radius:6px; background:#fff; }
+  textarea { min-height:70px; resize:vertical; }
+  label { display:block; font-size:13px; color:#444; margin-bottom:3px; }
+  .hidden { display:none !important; }
+
+  #login { max-width:340px; margin:60px auto; background:#fff; padding:22px; border-radius:10px; border:1px solid var(--borde); }
+  #login h2 { margin-top:0; }
+  #login .campo { margin-bottom:12px; }
+
+  #app { display:grid; grid-template-columns:280px 1fr; gap:16px; padding:16px; max-width:1100px; margin:0 auto; }
+  @media (max-width:760px){ #app { grid-template-columns:1fr; } }
+  aside { background:#fff; border:1px solid var(--borde); border-radius:10px; padding:10px; align-self:start; }
+  aside .barra { display:flex; gap:8px; margin-bottom:8px; }
+  #lista { list-style:none; margin:8px 0 0; padding:0; max-height:65vh; overflow:auto; }
+  #lista li { padding:7px 9px; border-radius:6px; cursor:pointer; display:flex; gap:8px; }
+  #lista li:hover { background:var(--verde-claro); }
+  #lista li.sel { background:var(--verde-claro); font-weight:600; }
+  #lista li.baja { color:#888; }
+  #lista .cod { min-width:2.2em; color:var(--verde); font-weight:600; }
+
+  main { background:#fff; border:1px solid var(--borde); border-radius:10px; padding:18px; }
+  main h2 { margin:0 0 14px; font-size:18px; }
+  fieldset { border:1px solid var(--borde); border-radius:8px; margin:0 0 16px; padding:12px 14px 4px; }
+  legend { padding:0 6px; color:var(--verde); font-weight:600; }
+  .rejilla { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:12px; }
+  .ancho { grid-column:1 / -1; }
+  .check { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .check input { width:auto; }
+  .acciones { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  #msg { font-size:14px; }
+  #msg.error, #caract-msg.error { color:var(--error); }
+  #msg.ok, #caract-msg.ok { color:var(--ok); }
+  #bloque-caract { margin-top:18px; border:1px solid var(--borde); border-radius:8px; padding:12px 14px; }
+  #bloque-caract summary { cursor:pointer; font-weight:600; color:var(--verde); }
+  #bloque-caract h4 { margin:14px 0 8px; font-size:14px; color:var(--verde); }
+  .nota { font-size:12px; color:#666; margin-top:3px; }
+  dl.datos { display:grid; grid-template-columns:190px 1fr; gap:8px 14px; margin:0 0 20px; }
+  dl.datos dt { color:#666; } dl.datos dd { margin:0; white-space:pre-wrap; }
+  @media (max-width:500px){ dl.datos { grid-template-columns:1fr; gap:2px; } dl.datos dd { margin-bottom:10px; } }
+  a.boton { display:inline-block; padding:7px 14px; border-radius:6px; background:var(--verde); color:#fff; text-decoration:none; }
+</style>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header>
+  <h1>🌳 Bonsai · Fichas</h1>
+  <div><span id="usuario"></span> <button id="btn-salir" class="hidden">Salir</button></div>
+</header>
+<script src="nav.js"></script>
+
+
+<!-- ===== Inicio de sesión ===== -->
+<section id="login">
+  <h2>Iniciar sesión</h2>
+  <form id="form-login">
+    <div class="campo"><label for="email">Correo</label><input id="email" type="email" autocomplete="username" required></div>
+    <div class="campo"><label for="pass">Contraseña</label><input id="pass" type="password" autocomplete="current-password" required></div>
+    <button type="submit">Entrar</button>
+    <p id="login-msg" class="error" style="color:#a12626"></p>
+  </form>
+</section>
+
+<div id="app" class="hidden">
+  <aside>
+    <input id="filtro" type="search" placeholder="Buscar por código o nombre">
+    <ul id="lista"></ul>
+  </aside>
+  <main>
+    <h2 id="titulo">Fichas</h2>
+    <div id="detalle"><p class="nota">Elige un bonsai de la lista.</p></div>
+    <span id="msg"></span>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Solo la URL y la clave publishable (pública). NUNCA pegar aquí la clave secret / service_role.
+const SUPABASE_URL = 'https://rglkiuycwnvillvrmnfs.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Uc9OdPhfDrgAR0hGg2k39w_VbsJpC1L';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+const estado = { bonsais: [], especies: [], zonas: [], origenes: [], tiposBaja: [], editandoId: null, zonaActual: null };
+const ORIGENES_CON_MADRE = ['Acodo', 'Esqueje', 'Injerto'];
+
+// ---------- utilidades ----------
+function hoy() { return new Date().toLocaleDateString('sv-SE'); } // AAAA-MM-DD en hora local
+function vacioANull(v) { v = (v ?? '').toString().trim(); return v === '' ? null : v; }
+function msg(texto, tipo) { const m = $('msg'); m.textContent = texto || ''; m.className = tipo || ''; }
+function opcion(valor, texto) { const o = document.createElement('option'); o.value = valor; o.textContent = texto; return o; }
+function rellenar(select, opciones, vacio) {
+  select.replaceChildren();
+  if (vacio !== undefined) select.appendChild(opcion('', vacio));
+  opciones.forEach(([v, t]) => select.appendChild(opcion(v, t)));
+}
+function traducirError(e) {
+  const t = (e.message || '') + ' ' + (e.details || '');
+  if (e.code === '23505') {
+    if (t.includes('codigo')) return 'Ya existe un bonsai con ese código.';
+    if (t.includes('nombre')) return 'Ya existe un bonsai con ese nombre.';
+    if (t.includes('especies_uq')) return 'Esa especie (o cultivar) ya existe.';
+    if (t.includes('bonsai_zona')) return 'Conflicto con la zona actual del bonsai.';
+    return 'Valor duplicado: ' + t;
+  }
+  if (e.code === '23514') {
+    if (t.includes('baja_coherente')) return 'La baja necesita fecha y tipo (o ambos vacíos si está activo).';
+    return 'Un valor no cumple las restricciones de la base de datos: ' + t;
+  }
+  if (e.code === '42501') return 'Sin permiso: la sesión ha caducado. Vuelve a entrar.';
+  return e.message || 'Error desconocido';
+}
+
+// ---------- sesión ----------
+let usuarioCargado = null;
+async function mostrarSegunSesion(sesion) {
+  const dentro = !!sesion;
+  $('login').classList.toggle('hidden', dentro);
+  $('app').classList.toggle('hidden', !dentro);
+  $('btn-salir').classList.toggle('hidden', !dentro);
+  $('usuario').textContent = dentro ? sesion.user.email : '';
+  const id = dentro ? sesion.user.id : null;
+  if (id === usuarioCargado) return;
+  usuarioCargado = id;
+  if (dentro) await cargarTodo();
+}
+$('form-login').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  $('login-msg').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
+  if (error) $('login-msg').textContent = 'No se pudo entrar: ' + error.message;
+});
+$('btn-salir').addEventListener('click', () => sb.auth.signOut());
+// Fuera del callback: consultar Supabase dentro de él puede bloquear la sesión.
+sb.auth.onAuthStateChange((_ev, sesion) => { setTimeout(() => mostrarSegunSesion(sesion), 0); });
+sb.auth.getSession().then(({ data }) => mostrarSegunSesion(data.session));
+
+// ---------- consulta de fichas ----------
+let selId = new URLSearchParams(location.search).get('id');
+async function cargarTodo() {
+  const [bon, esp, zon, bz] = await Promise.all([
+    sb.from('bonsais').select('*').order('codigo'),
+    sb.from('especies').select('*'),
+    sb.from('zonas').select('id,nombre'),
+    sb.from('bonsai_zona').select('bonsai_id,zona_id').is('hasta', null),
+  ]);
+  const fallo = [bon, esp, zon, bz].find(r => r.error);
+  if (fallo) { msg('Error al cargar datos: ' + traducirError(fallo.error), 'error'); return; }
+  Object.assign(estado, { bonsais: bon.data, especies: esp.data, zonas: zon.data, bz: bz.data });
+  pintarLista(); pintarDetalle();
+}
+function pintarLista() {
+  const q = $('filtro').value.trim().toLowerCase();
+  const ul = $('lista'); ul.replaceChildren();
+  estado.bonsais
+    .filter(b => !q || String(b.codigo).includes(q) || b.nombre.toLowerCase().includes(q))
+    .forEach(b => {
+      const li = document.createElement('li');
+      if (!b.activa) li.classList.add('baja');
+      if (b.id === selId) li.classList.add('sel');
+      const cod = document.createElement('span'); cod.className = 'cod'; cod.textContent = b.codigo;
+      const nom = document.createElement('span'); nom.textContent = b.nombre + (b.activa ? '' : ' (baja)');
+      li.append(cod, nom);
+      li.addEventListener('click', () => {
+        selId = b.id;
+        history.replaceState(null, '', '?id=' + encodeURIComponent(b.id));
+        pintarLista(); pintarDetalle();
+      });
+      ul.appendChild(li);
+    });
+}
+$('filtro').addEventListener('input', pintarLista);
+const fecha = f => f ? f.split('-').reverse().join('/') : null;
+function pintarDetalle() {
+  const b = estado.bonsais.find(x => x.id === selId);
+  if (!b) return;
+  $('titulo').textContent = b.codigo + ' · ' + b.nombre;
+  const esp = estado.especies.find(e => e.id === b.especie_id);
+  const rel = estado.bz.find(r => r.bonsai_id === b.id);
+  const zona = rel && estado.zonas.find(z => z.id === rel.zona_id);
+  const madre = estado.bonsais.find(x => x.id === b.bonsai_madre_id);
+  const filas = [
+    ['Especie', esp && esp.nombre_cientifico], ['Nombre común', esp && esp.nombre_comun],
+    ['Estilo', b.estilo], ['Zona actual', zona && zona.nombre], ['Origen', b.origen],
+    ['Árbol madre', madre ? madre.codigo + ' · ' + madre.nombre : b.madre_descripcion],
+    ['Fecha de adquisición', fecha(b.fecha_adquisicion)], ['Lugar de adquisición', b.lugar_adquisicion],
+    ['Precio', b.precio != null ? b.precio + ' €' : null], ['Notas', b.notas],
+    ['Estado', b.activa ? 'Activo' : 'De baja'],
+    ['Fecha de baja', fecha(b.fecha_baja)], ['Tipo de baja', b.tipo_baja], ['Qué ocurrió', b.detalle_baja],
+  ];
+  const dl = document.createElement('dl'); dl.className = 'datos';
+  filas.filter(([, v]) => v !== null && v !== undefined && v !== '').forEach(([k, v]) => {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = v;
+    const par = document.createElement('div'); par.append(dt, dd); dl.append(par);
+  });
+  const ac = document.createElement('div'); ac.className = 'acciones';
+  [['Editar ficha', 'ficha.html?id=' + encodeURIComponent(b.id)],
+   ['Características de la especie', 'caracteristicas.html?especie=' + encodeURIComponent(b.especie_id)]].forEach(([txt, href]) => {
+    const a = document.createElement('a'); a.className = 'boton'; a.textContent = txt; a.href = href; ac.appendChild(a);
+  });
+  $('detalle').replaceChildren(dl, ac);
+}
+</script>
+</body>
+</html>

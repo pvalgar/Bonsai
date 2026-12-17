@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es" data-pagina="caracteristicas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonsai · Características</title>
+<style>
+  :root { --verde:#2f5d3a; --verde-claro:#e8f0e9; --borde:#cfd6d0; --fondo:#f6f7f5; --error:#a12626; --ok:#1f6b34; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 system-ui, sans-serif; background:var(--fondo); color:#222; }
+  header { background:var(--verde); color:#fff; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  header h1 { margin:0; font-size:18px; }
+  header button { background:transparent; color:#fff; border:1px solid #fff8; }
+  button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--verde); background:var(--verde); color:#fff; cursor:pointer; }
+  button.sec { background:#fff; color:var(--verde); }
+  button:disabled { opacity:.5; cursor:default; }
+  input, select, textarea { font:inherit; width:100%; padding:7px 9px; border:1px solid var(--borde); border-radius:6px; background:#fff; }
+  textarea { min-height:70px; resize:vertical; }
+  label { display:block; font-size:13px; color:#444; margin-bottom:3px; }
+  .hidden { display:none !important; }
+
+  #login { max-width:340px; margin:60px auto; background:#fff; padding:22px; border-radius:10px; border:1px solid var(--borde); }
+  #login h2 { margin-top:0; }
+  #login .campo { margin-bottom:12px; }
+
+  #app { display:grid; grid-template-columns:280px 1fr; gap:16px; padding:16px; max-width:1100px; margin:0 auto; }
+  @media (max-width:760px){ #app { grid-template-columns:1fr; } }
+  aside { background:#fff; border:1px solid var(--borde); border-radius:10px; padding:10px; align-self:start; }
+  aside .barra { display:flex; gap:8px; margin-bottom:8px; }
+  #lista { list-style:none; margin:8px 0 0; padding:0; max-height:65vh; overflow:auto; }
+  #lista li { padding:7px 9px; border-radius:6px; cursor:pointer; display:flex; gap:8px; }
+  #lista li:hover { background:var(--verde-claro); }
+  #lista li.sel { background:var(--verde-claro); font-weight:600; }
+  #lista li.baja { color:#888; }
+  #lista .cod { min-width:2.2em; color:var(--verde); font-weight:600; }
+
+  main { background:#fff; border:1px solid var(--borde); border-radius:10px; padding:18px; }
+  main h2 { margin:0 0 14px; font-size:18px; }
+  fieldset { border:1px solid var(--borde); border-radius:8px; margin:0 0 16px; padding:12px 14px 4px; }
+  legend { padding:0 6px; color:var(--verde); font-weight:600; }
+  .rejilla { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:12px; }
+  .ancho { grid-column:1 / -1; }
+  .check { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .check input { width:auto; }
+  .acciones { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  #msg { font-size:14px; }
+  #msg.error, #caract-msg.error { color:var(--error); }
+  #msg.ok, #caract-msg.ok { color:var(--ok); }
+  #bloque-caract summary { cursor:pointer; font-weight:600; color:var(--verde); }
+  #bloque-caract h4 { margin:14px 0 8px; font-size:14px; color:var(--verde); }
+  .nota { font-size:12px; color:#666; margin-top:3px; }
+  .combo { position:relative; }
+  .combo input { padding-right:42px !important; }
+  html[data-pagina] .combo button.combo-btn:not(header button):not(.quitar) { position:absolute; right:2px; top:2px; bottom:2px; width:38px; min-height:0; padding:0; border:0; border-radius:10px; background:transparent; color:var(--verde); }
+  .combo ul { position:absolute; z-index:20; left:0; right:0; top:calc(100% + 4px); margin:0; padding:6px; list-style:none; max-height:230px; overflow:auto; background:#fff; border:1px solid var(--borde); border-radius:12px; box-shadow:0 6px 16px #0000001f; }
+  .combo li { display:flex; align-items:center; min-height:38px; padding:4px 10px; border-radius:8px; cursor:pointer; overflow-wrap:anywhere; }
+  .combo li:hover, .combo li.marcada { background:var(--verde-claro); }
+</style>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header>
+  <h1>🌳 Bonsai · Características</h1>
+  <div><span id="usuario"></span> <button id="btn-salir" class="hidden">Salir</button></div>
+</header>
+<script src="nav.js"></script>
+
+
+<!-- ===== Inicio de sesión ===== -->
+<section id="login">
+  <h2>Iniciar sesión</h2>
+  <form id="form-login">
+    <div class="campo"><label for="email">Correo</label><input id="email" type="email" autocomplete="username" required></div>
+    <div class="campo"><label for="pass">Contraseña</label><input id="pass" type="password" autocomplete="current-password" required></div>
+    <button type="submit">Entrar</button>
+    <p id="login-msg" class="error" style="color:#a12626"></p>
+  </form>
+</section>
+
+<div id="app" class="hidden">
+  <aside>
+    <input id="filtro" type="search" placeholder="Buscar especie">
+    <ul id="lista"></ul>
+  </aside>
+  <main>
+    <h2 id="caract-titulo">Características de la especie</h2>
+    <p class="nota" id="caract-ayuda">Elige una especie de la lista. Lo que guardes vale para todos los bonsais de esa especie.</p>
+    <p id="caract-aviso" class="hidden" style="color:#a12626">Faltan las tablas de características: ejecuta sql/04_especie_caracteristicas.sql y sql/05_hoja_caracteristicas.sql en Supabase y recarga la página.</p>
+    <div id="bloque-caract" class="hidden">
+      <div id="caract-campos"></div>
+      <div class="acciones" id="caract-acciones">
+        <button type="button" id="btn-guardar-caract">Guardar características</button>
+        <span id="caract-msg"></span>
+      </div>
+    </div>
+    <span id="msg"></span>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Solo la URL y la clave publishable (pública). NUNCA pegar aquí la clave secret / service_role.
+const SUPABASE_URL = 'https://rglkiuycwnvillvrmnfs.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Uc9OdPhfDrgAR0hGg2k39w_VbsJpC1L';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+const estado = { bonsais: [], especies: [], zonas: [], origenes: [], tiposBaja: [], editandoId: null, zonaActual: null };
+const ORIGENES_CON_MADRE = ['Acodo', 'Esqueje', 'Injerto'];
+
+// ---------- utilidades ----------
+function hoy() { return new Date().toLocaleDateString('sv-SE'); } // AAAA-MM-DD en hora local
+function vacioANull(v) { v = (v ?? '').toString().trim(); return v === '' ? null : v; }
+function msg(texto, tipo) { const m = $('msg'); m.textContent = texto || ''; m.className = tipo || ''; }
+function opcion(valor, texto) { const o = document.createElement('option'); o.value = valor; o.textContent = texto; return o; }
+function rellenar(select, opciones, vacio) {
+  select.replaceChildren();
+  if (vacio !== undefined) select.appendChild(opcion('', vacio));
+  opciones.forEach(([v, t]) => select.appendChild(opcion(v, t)));
+}
+function traducirError(e) {
+  const t = (e.message || '') + ' ' + (e.details || '');
+  if (e.code === '23505') {
+    if (t.includes('codigo')) return 'Ya existe un bonsai con ese código.';
+    if (t.includes('nombre')) return 'Ya existe un bonsai con ese nombre.';
+    if (t.includes('especies_uq')) return 'Esa especie (o cultivar) ya existe.';
+    if (t.includes('bonsai_zona')) return 'Conflicto con la zona actual del bonsai.';
+    return 'Valor duplicado: ' + t;
+  }
+  if (e.code === '23514') {
+    if (t.includes('baja_coherente')) return 'La baja necesita fecha y tipo (o ambos vacíos si está activo).';
+    return 'Un valor no cumple las restricciones de la base de datos: ' + t;
+  }
+  if (e.code === '42501') return 'Sin permiso: la sesión ha caducado. Vuelve a entrar.';
+  return e.message || 'Error desconocido';
+}
+
+// ---------- sesión ----------
+let usuarioCargado = null;
+async function mostrarSegunSesion(sesion) {
+  const dentro = !!sesion;
+  $('login').classList.toggle('hidden', dentro);
+  $('app').classList.toggle('hidden', !dentro);
+  $('btn-salir').classList.toggle('hidden', !dentro);
+  $('usuario').textContent = dentro ? sesion.user.email : '';
+  const id = dentro ? sesion.user.id : null;
+  if (id === usuarioCargado) return;
+  usuarioCargado = id;
+  if (dentro) await cargarTodo();
+}
+$('form-login').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  $('login-msg').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
+  if (error) $('login-msg').textContent = 'No se pudo entrar: ' + error.message;
+});
+$('btn-salir').addEventListener('click', () => sb.auth.signOut());
+// Fuera del callback: consultar Supabase dentro de él puede bloquear la sesión.
+sb.auth.onAuthStateChange((_ev, sesion) => { setTimeout(() => mostrarSegunSesion(sesion), 0); });
+sb.auth.getSession().then(({ data }) => mostrarSegunSesion(data.session));
+
+// ---------- especies ----------
+estado.especieId = new URLSearchParams(location.search).get('especie');
+function etiquetaEspecie(e) {
+  return e.nombre_cientifico + (e.nombre_comun ? ' (' + e.nombre_comun + ')' : '');
+}
+async function cargarTodo() {
+  const { data, error } = await sb.from('especies').select('*').order('nombre_cientifico');
+  if (error) { msg('Error al cargar datos: ' + traducirError(error), 'error'); return; }
+  estado.especies = data;
+  await cargarCatalogosCaract();
+  pintarLista();
+  cargarCaract();
+}
+function pintarLista() {
+  const q = $('filtro').value.trim().toLowerCase();
+  const ul = $('lista'); ul.replaceChildren();
+  estado.especies
+    .filter(e => !q || etiquetaEspecie(e).toLowerCase().includes(q))
+    .forEach(e => {
+      const li = document.createElement('li');
+      if (e.id === estado.especieId) li.classList.add('sel');
+      li.textContent = etiquetaEspecie(e);
+      li.addEventListener('click', () => {
+        estado.especieId = e.id;
+        history.replaceState(null, '', '?especie=' + encodeURIComponent(e.id));
+        pintarLista(); cargarCaract();
+      });
+      ul.appendChild(li);
+    });
+}
+$('filtro').addEventListener('input', pintarLista);
+
+// ---------- características de la especie ----------
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const CARACT = [
+  { grupo: 'Hoja', campos: [
+    { col: 'follaje', et: 'Duración del follaje', cat: 'follajes' },
+    { col: 'division_limbo', et: 'División del limbo', cat: 'divisiones_limbo' },
+    { col: 'incision_limbo', et: 'Incisión del limbo (si es simple y dividida)', cat: 'incisiones_limbo' },
+    { col: 'forma_hoja', et: 'Forma general', cat: 'formas_hoja' },
+    { col: 'nervadura', et: 'Nervadura', cat: 'nervaduras' },
+    { col: 'apice_hoja', et: 'Ápice', cat: 'apices_hoja' },
+    { col: 'base_hoja', et: 'Base', cat: 'bases_hoja' },
+    { col: 'borde_hoja', et: 'Borde o margen', cat: 'bordes_hoja' },
+    { col: 'insercion_hoja', et: 'Pecíolo e inserción', cat: 'inserciones_hoja' },
+    { col: 'disposicion_hojas', et: 'Disposición en el tallo', cat: 'disposiciones_hoja' },
+    { col: 'consistencia_hoja', et: 'Textura y consistencia', cat: 'consistencias_hoja' },
+    { col: 'indumento_hoja', et: 'Superficie (indumento)', cat: 'indumentos_hoja' },
+    { col: 'funcion_hoja', et: 'Función (hojas modificadas)', cat: 'funciones_hoja' },
+    { col: 'color_hoja', et: 'Color de la hoja' },
+    { col: 'color_otono', et: 'Color en otoño' } ] },
+  { grupo: 'Tronco y porte', campos: [
+    { col: 'color_corteza', et: 'Color de la corteza' },
+    { col: 'textura_corteza', et: 'Textura de la corteza', cat: 'texturas_corteza' },
+    { col: 'porte', et: 'Porte', cat: 'portes' },
+    { col: 'velocidad_crecimiento', et: 'Velocidad de crecimiento', cat: 'velocidades_crecimiento' } ] },
+  { grupo: 'Flor y fruto', campos: [
+    { col: 'color_flor', et: 'Color de la flor' },
+    { col: 'floracion_desde', et: 'Floración: desde', tipo: 'mes' },
+    { col: 'floracion_hasta', et: 'Floración: hasta', tipo: 'mes' },
+    { col: 'fruto', et: 'Fruto' } ] },
+  { grupo: 'Cultivo', campos: [
+    { col: 'luz', et: 'Luz', cat: 'tipos_luz' },
+    { col: 'necesidad_riego', et: 'Necesidad de riego', cat: 'niveles' },
+    { col: 'tolerancia_poda', et: 'Tolerancia a la poda', cat: 'niveles' },
+    { col: 'temp_min_c', et: 'Temperatura mínima (°C)', tipo: 'num' },
+    { col: 'trasplante_desde', et: 'Trasplante: desde', tipo: 'mes' },
+    { col: 'trasplante_hasta', et: 'Trasplante: hasta', tipo: 'mes' },
+    { col: 'plagas_comunes', et: 'Plagas comunes' },
+    { col: 'estilos_recomendados', et: 'Estilos recomendados' } ] },
+  { grupo: 'Libre', campos: [
+    { col: 'descripcion', et: 'Descripción', tipo: 'area' },
+    { col: 'fuente', et: 'Fuente de la información' } ] },
+];
+const TODOS_CAMPOS = CARACT.flatMap(g => g.campos);
+estado.cat = {}; estado.caractOk = false;
+let caractToken = 0;
+
+function construirCaract() {
+  const cont = $('caract-campos'); cont.replaceChildren();
+  CARACT.forEach(g => {
+    const h = document.createElement('h4'); h.textContent = g.grupo; cont.appendChild(h);
+    const rej = document.createElement('div'); rej.className = 'rejilla';
+    g.campos.forEach(c => {
+      const caja = document.createElement('div');
+      if (c.tipo === 'area') caja.className = 'ancho';
+      const lab = document.createElement('label'); lab.textContent = c.et; lab.htmlFor = 'c-' + c.col;
+      let el;
+      if (c.cat || c.tipo === 'mes') el = document.createElement('select');
+      else if (c.tipo === 'area') el = document.createElement('textarea');
+      else { el = document.createElement('input'); el.type = c.tipo === 'num' ? 'number' : 'text'; if (c.tipo === 'num') el.step = '0.1'; }
+      el.id = 'c-' + c.col;
+      if (c.tipo === 'mes') { el.appendChild(opcion('', '—')); MESES.forEach((m, i) => el.appendChild(opcion(String(i + 1), m))); }
+      caja.append(lab, el); rej.appendChild(caja);
+    });
+    cont.appendChild(rej);
+  });
+}
+async function cargarCatalogosCaract() {
+  const tablas = [...new Set(TODOS_CAMPOS.filter(c => c.cat).map(c => c.cat))];
+  const res = await Promise.all(tablas.map(t => sb.from(t).select('nombre').order('orden').order('nombre')));
+  estado.caractOk = res.every(r => !r.error);
+  if (!estado.caractOk) return;
+  tablas.forEach((t, i) => { estado.cat[t] = res[i].data.map(o => o.nombre); });
+  TODOS_CAMPOS.filter(c => c.cat).forEach(c => rellenar($('c-' + c.col), estado.cat[c.cat].map(n => [n, n]), '—'));
+}
+function msgCaract(texto, tipo) { const m = $('caract-msg'); m.textContent = texto || ''; m.className = tipo || ''; }
+
+async function cargarCaract() {
+  const token = ++caractToken;
+  const id = estado.especieId;
+  const caja = $('bloque-caract');
+  if (!id) { caja.classList.add('hidden'); return; }
+  caja.classList.remove('hidden');
+  $('caract-ayuda').classList.add('hidden');
+  const esp = estado.especies.find(e => e.id === id);
+  $('caract-titulo').textContent = 'Características de la especie' + (esp ? ' · ' + esp.nombre_cientifico : '');
+  $('caract-aviso').classList.toggle('hidden', estado.caractOk);
+  $('caract-campos').classList.toggle('hidden', !estado.caractOk);
+  $('caract-acciones').classList.toggle('hidden', !estado.caractOk);
+  msgCaract('');
+  if (!estado.caractOk) return;
+  cargarUsados();
+  const { data, error } = await sb.from('especie_caracteristicas').select('*').eq('especie_id', id).maybeSingle();
+  if (token !== caractToken) return;               // el usuario ya cambió de especie
+  if (error) { msgCaract('No se pudieron leer las características: ' + traducirError(error), 'error'); return; }
+  TODOS_CAMPOS.forEach(c => { $('c-' + c.col).value = data ? (data[c.col] ?? '') : ''; });
+}
+$('btn-guardar-caract').addEventListener('click', async () => {
+  const id = estado.especieId;
+  if (!id) return;
+  const fila = { especie_id: id };
+  TODOS_CAMPOS.forEach(c => {
+    const v = vacioANull($('c-' + c.col).value);
+    fila[c.col] = v === null ? null : (c.tipo === 'mes' || c.tipo === 'num') ? Number(v) : v;
+  });
+  if ((fila.floracion_desde === null) !== (fila.floracion_hasta === null)) { msgCaract('Indica los dos meses de floración, o ninguno.', 'error'); return; }
+  if ((fila.trasplante_desde === null) !== (fila.trasplante_hasta === null)) { msgCaract('Indica los dos meses de trasplante, o ninguno.', 'error'); return; }
+  $('btn-guardar-caract').disabled = true;
+  const { error } = await sb.from('especie_caracteristicas').upsert(fila, { onConflict: 'especie_id' });
+  $('btn-guardar-caract').disabled = false;
+  if (error) msgCaract(traducirError(error), 'error'); else { msgCaract('Características guardadas ✔', 'ok'); cargarUsados(); }
+});
+construirCaract();
+estado.usados = [];
+async function cargarUsados() {
+  const { data, error } = await sb.from('especie_caracteristicas').select('*');
+  if (!error && Array.isArray(data)) estado.usados = data;
+}
+// Desplegable en cada campo con los valores ya usados en otras especies.
+for (const col of TODOS_CAMPOS.filter(c => !c.cat && !c.tipo).map(c => c.col)) {
+  const input = $('c-' + col);
+  const caja = document.createElement('div'); caja.className = 'combo';
+  input.before(caja); caja.appendChild(input);
+  input.autocomplete = 'off';
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'combo-btn'; btn.textContent = '▾'; btn.tabIndex = -1;
+  btn.setAttribute('aria-label', 'Ver valores ya usados');
+  const ul = document.createElement('ul'); ul.hidden = true;
+  caja.append(btn, ul);
+  let marcada = -1;
+  const sinTildes = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const cerrar = () => { ul.hidden = true; marcada = -1; };
+  const elegir = v => { input.value = v; cerrar(); };
+  const abrir = filtrar => {
+    const q = filtrar ? sinTildes(input.value.trim()) : '';
+    const valores = [...new Set(estado.usados.map(e => (e[col] ?? '').trim()).filter(Boolean))]
+      .filter(v => !q || sinTildes(v).includes(q))
+      .sort((a, b) => a.localeCompare(b, 'es'));
+    ul.replaceChildren(...valores.map(v => {
+      const li = document.createElement('li'); li.textContent = v;
+      li.addEventListener('mousedown', ev => ev.preventDefault());
+      li.addEventListener('click', () => elegir(v));
+      return li;
+    }));
+    marcada = -1; ul.hidden = !valores.length;
+  };
+  btn.addEventListener('mousedown', ev => ev.preventDefault());
+  btn.addEventListener('click', () => { if (ul.hidden) { input.focus(); abrir(false); } else cerrar(); });
+  input.addEventListener('input', () => abrir(true));
+  input.addEventListener('blur', cerrar);
+  input.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      if (ul.hidden) abrir(false);
+      const n = ul.children.length; if (!n) return;
+      marcada = (marcada + (ev.key === 'ArrowDown' ? 1 : marcada < 0 ? 0 : -1) + n) % n;
+      [...ul.children].forEach((li, i) => li.classList.toggle('marcada', i === marcada));
+      ul.children[marcada].scrollIntoView({ block: 'nearest' });
+    } else if (ev.key === 'Enter' && !ul.hidden && marcada >= 0) {
+      ev.preventDefault(); elegir(ul.children[marcada].textContent);
+    } else if (ev.key === 'Escape') cerrar();
+  });
+}
+</script>
+</body>
+</html>
