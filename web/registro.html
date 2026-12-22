@@ -68,6 +68,11 @@
   html[data-pagina="registro"] #recientes button { background:#fff; color:var(--error); border-color:#e3b5b5; }
   html[data-pagina="registro"] #barra #btn-guardar { min-height:54px; font-size:18px; }
   html[data-pagina="registro"] #pendientes { border-radius:16px; }
+  #dias-semana { display:flex; gap:6px; }
+  html[data-pagina="registro"] #dias-semana button { flex:1; min-width:0; min-height:42px; padding:0; border-radius:12px; background:#fff; color:var(--verde); border:1.5px solid var(--borde); }
+  html[data-pagina="registro"] #dias-semana button.on { background:var(--verde); color:#fff; border-color:var(--verde); }
+  #resumen-riego { margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--panel); color:var(--texto); font-size:14px; }
+  #resumen-riego.error { color:var(--error); }
 </style>
 <link rel="stylesheet" href="estilo.css">
 </head>
@@ -118,7 +123,7 @@
 
   <div class="panel">
     <h2>Cuándo y notas</h2>
-    <div class="campo">
+    <div class="campo" id="campo-fecha">
       <label for="fecha">Fecha y hora</label>
       <div style="display:flex; gap:8px">
         <input id="fecha" type="datetime-local">
@@ -151,7 +156,7 @@ const pad = (n, l = 2) => String(n).padStart(l, '0');
 const TIPOS_BASE = ['Riego', 'Abono', 'Tratamiento', 'Medida', 'Poda mantenimiento', 'Pinzado', 'Poda estructural', 'Trasplante', 'Corte raíz', 'Alambrado', 'Enfermedad', 'Nota'];
 const CON_DETALLE = ['Riego', 'Abono', 'Tratamiento', 'Medida'];
 
-const estado = { tipos: [], bonsais: [], elegidos: new Set(), tipo: null, zonaSel: new Set(), guardando: false, sincronizando: false };
+const estado = { dias: [1, 1, 1, 1, 1, 1, 1], tipos: [], bonsais: [], elegidos: new Set(), tipo: null, zonaSel: new Set(), guardando: false, sincronizando: false };
 
 // ---------- utilidades ----------
 function guardarLocal(k, v) { try { localStorage.setItem('bonsai.' + k, JSON.stringify(v)); } catch (e) {} }
@@ -283,18 +288,44 @@ function campo(id, etiqueta, tipo, extra = {}) {
 function pintarDetalle() {
   const c = $('detalle'); c.replaceChildren();
   const t = estado.tipo;
+  $('campo-fecha').classList.remove('hidden');
   $('panel-detalle').classList.toggle('hidden', !CON_DETALLE.includes(t));
   if (t === 'Riego') {
     const d = document.createElement('div'); d.className = 'campo';
     d.innerHTML = '<label for="metodo">Tipo de riego</label><select id="metodo"><option>Manual</option><option>Automático</option></select>';
     c.appendChild(d);
-    const nr = campo('num_riegos', 'Nº de riegos del día', 'number', { value: '1', min: '1', step: '1' });
-    nr.id = 'caja-riegos'; nr.classList.add('hidden'); c.appendChild(nr);
-    const nota = document.createElement('div'); nota.id = 'nota-riego'; nota.style.cssText = 'font-size:12px;color:#666';
+    $('metodo').value = leerLocal('riego_metodo', 'Manual');
+
+    // Riego automático: un periodo, un registro por día y bonsai
+    const auto = document.createElement('div'); auto.id = 'caja-auto';
+    auto.appendChild(campo('num_riegos', 'Nº de riegos cada día', 'number', { value: leerLocal('riego_n', '1'), min: '1', step: '1' }));
+    const dos = document.createElement('div'); dos.className = 'dos';
+    const hoy = hoyStr();
+    dos.append(campo('desde', 'Desde', 'date', { value: hoy, max: hoy }), campo('hasta', 'Hasta', 'date', { value: hoy, max: hoy }));
+    auto.appendChild(dos);
+    const ds = document.createElement('div'); ds.className = 'campo';
+    const dl = document.createElement('label'); dl.textContent = 'Días de la semana en que riega'; ds.appendChild(dl);
+    const fila = document.createElement('div'); fila.id = 'dias-semana';
+    ['L', 'M', 'X', 'J', 'V', 'S', 'D'].forEach((n, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+      b.classList.toggle('on', !!estado.dias[i]);
+      b.onclick = () => { estado.dias[i] = estado.dias[i] ? 0 : 1; b.classList.toggle('on'); actualizarBoton(); };
+      fila.appendChild(b);
+    });
+    ds.appendChild(fila); auto.appendChild(ds);
+    const res = document.createElement('div'); res.id = 'resumen-riego'; auto.appendChild(res);
+    c.appendChild(auto);
+    ['desde', 'hasta', 'num_riegos'].forEach(id => $(id).addEventListener('input', actualizarBoton));
+
+    const nota = document.createElement('div'); nota.id = 'nota-riego'; nota.style.cssText = 'font-size:12px;color:#666;margin-top:8px';
     c.appendChild(nota);
     const ver = () => { const m = $('metodo').value === 'Manual';
-      $('caja-riegos').classList.toggle('hidden', m);
-      nota.textContent = m ? 'Un riego manual: se guarda con la fecha y hora de abajo.' : 'Riego automático: un registro por bonsai y día, con el número de riegos de ese día.'; };
+      guardarLocal('riego_metodo', $('metodo').value);
+      $('caja-auto').classList.toggle('hidden', m);
+      $('campo-fecha').classList.toggle('hidden', !m);
+      nota.textContent = m ? 'Un riego manual: se guarda con la fecha y hora de abajo.'
+        : 'Riego automático: un registro por bonsai y día, con el número de riegos de ese día. Los días que ya estén registrados se saltan.';
+      actualizarBoton(); };
     $('metodo').onchange = ver; ver();
   } else if (t === 'Abono') {
     c.appendChild(campo('composicion', 'Composición (p. ej. NPK 6-6-6, orgánico)', 'text', { value: leerLocal('abono_comp', ''), autocomplete: 'off' }));
@@ -313,11 +344,63 @@ function pintarDetalle() {
 function ahora() { $('fecha').value = aLocalInput(new Date()); }
 $('btn-ahora').onclick = ahora;
 
+
+// ---------- riego automático: periodo ----------
+const hoyStr = () => aLocalInput(new Date()).slice(0, 10);
+function esAuto() { return estado.tipo === 'Riego' && !!$('metodo') && $('metodo').value === 'Automático'; }
+function fechaDia(txt) { const [y, m, d] = txt.split('-').map(Number); return new Date(y, m - 1, d, 12, 0, 0); }   // las 12:00 evitan saltos por cambio de hora
+function diasAuto() {            // días 'AAAA-MM-DD' del periodo que caen en los días de la semana elegidos
+  const d1 = $('desde') && $('desde').value, d2 = $('hasta') && $('hasta').value;
+  if (!d1 || !d2 || d1 > d2) return [];
+  const out = [];
+  for (let f = fechaDia(d1), i = 0; i < 400; f.setDate(f.getDate() + 1), i++) {
+    const s = `${f.getFullYear()}-${pad(f.getMonth() + 1)}-${pad(f.getDate())}`;
+    if (s > d2) break;
+    if (estado.dias[(f.getDay() + 6) % 7]) out.push(s);
+  }
+  return out;
+}
+const diaDe = iso => aLocalInput(new Date(iso)).slice(0, 10);
+
+// Quita de las filas los (bonsai, día) que ya tienen un riego automático registrado.
+async function sinDuplicadosAuto(filas) {
+  const ids = [...new Set(filas.map(f => f.bonsai_id))];
+  const dias = filas.map(f => diaDe(f.fecha)).sort();
+  const existentes = new Set();
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await sb.from('eventos').select('bonsai_id,dia')
+      .eq('tipo', 'Riego').eq('metodo', 'Automático').in('bonsai_id', ids)
+      .gte('dia', dias[0]).lte('dia', dias[dias.length - 1]).range(desde, desde + 999);
+    if (error) { if (esRed(error)) return filas; throw error; }   // sin red: se envía sin comprobar
+    data.forEach(r => existentes.add(r.bonsai_id + '|' + r.dia));
+    if (data.length < 1000) break;
+  }
+  return filas.filter(f => !existentes.has(f.bonsai_id + '|' + diaDe(f.fecha)));
+}
+
 // ---------- construir el registro ----------
 function construirFilas() {
   const t = estado.tipo;
   if (!t) throw new Error('Elige qué has hecho.');
   if (!estado.elegidos.size) throw new Error('Elige al menos un bonsai.');
+  if (esAuto()) {
+    const n = parseInt($('num_riegos').value, 10);
+    if (!(n > 0)) throw new Error('Indica cuántos riegos al día.');
+    const d1 = $('desde').value, d2 = $('hasta').value;
+    if (!d1 || !d2) throw new Error('Indica desde y hasta.');
+    if (d1 > d2) throw new Error('«Desde» es posterior a «hasta».');
+    if (d2 > hoyStr()) throw new Error('No se pueden registrar días futuros.');
+    if ((fechaDia(d2) - fechaDia(d1)) / 864e5 > 365) throw new Error('Como máximo un año de una vez.');
+    const dias = diasAuto();
+    if (!dias.length) throw new Error('Ningún día del periodo coincide con los días de la semana elegidos.');
+    if (dias.length * estado.elegidos.size > 3000) throw new Error('Demasiados registros de una vez (máximo 3000): reduce el periodo o los bonsais.');
+    const notasA = $('notas').value.trim() || null;
+    const lote = dias.length * estado.elegidos.size > 1 ? uuid() : null;
+    const filasA = [];
+    for (const bonsai_id of estado.elegidos) for (const dia of dias)
+      filasA.push({ id: uuid(), bonsai_id, lote_id: lote, tipo: 'Riego', fecha: fechaDia(dia).toISOString(), notas: notasA, metodo: 'Automático', num_riegos: n });
+    return filasA;
+  }
   const f = new Date($('fecha').value);
   if (isNaN(f)) throw new Error('Indica la fecha y la hora.');
   const notas = $('notas').value.trim() || null;
@@ -401,22 +484,40 @@ function actualizarBoton() {
   $('contador').textContent = n === 1 ? '1 elegido' : `${n} elegidos`;
   const b = $('btn-guardar');
   b.disabled = estado.guardando || !estado.tipo || !n;
-  b.textContent = !estado.tipo ? 'Elige qué has hecho' : !n ? 'Elige bonsais' : `Guardar ${estado.tipo.toLowerCase()} (${n})`;
+  let texto = !estado.tipo ? 'Elige qué has hecho' : !n ? 'Elige bonsais' : `Guardar ${estado.tipo.toLowerCase()} (${n})`;
+  if (esAuto()) {
+    const dias = diasAuto().length, r = $('resumen-riego');
+    if (r) {
+      r.className = dias ? '' : 'error'; r.id = 'resumen-riego';
+      r.textContent = !dias ? 'Ningún día en el periodo.' : `${dias} día(s) × ${n} bonsai(s) = ${dias * n} registros` + (dias * n > 3000 ? ' (demasiados)' : '');
+    }
+    if (estado.tipo && n) texto = dias ? `Guardar riego (${dias * n} registros)` : 'Revisa el periodo';
+  }
+  b.textContent = texto;
 }
 $('btn-guardar').addEventListener('click', async () => {
   let filas;
   try { filas = construirFilas(); } catch (e) { msg(e.message, 'error'); return; }
+  let omitidos = 0;
+  if (esAuto() && navigator.onLine) {
+    estado.guardando = true; actualizarBoton(); msg('Comprobando días ya registrados…');
+    try { const r = await sinDuplicadosAuto(filas); omitidos = filas.length - r.length; filas = r; }
+    catch (e) { estado.guardando = false; actualizarBoton(); msg('No se pudo comprobar los días ya registrados: ' + e.message, 'error'); return; }
+    estado.guardando = false;
+    if (!filas.length) { actualizarBoton(); msg('Todos esos días ya estaban registrados.', 'aviso'); return; }
+  }
   // recordar valores habituales
   const t = estado.tipo, v = id => $(id) ? $(id).value : '';
   if (t === 'Abono') { guardarLocal('abono_comp', v('composicion')); guardarLocal('abono_ml', v('abono_ml_l')); }
   if (t === 'Tratamiento') { guardarLocal('trat_prod', v('producto')); guardarLocal('trat_cant', v('trat_cant')); }
+  if (esAuto()) guardarLocal('riego_n', v('num_riegos'));
 
   estado.guardando = true; actualizarBoton();
   const q = cola(); q.push({ rows: filas }); guardarCola(q);   // primero a la cola: no se pierde nada si falla la red
   msg('Guardando…');
   await sincronizar();
   const pendiente = cola().some(e => e.rows[0].id === filas[0].id);
-  if (!pendiente) msg(`✔ Guardado en ${filas.length} bonsai(s)`, 'ok');
+  if (!pendiente) msg(`✔ Guardado${filas.length === 1 ? '' : 's'} ${filas.length} registro${filas.length === 1 ? '' : 's'}` + (omitidos ? ` (${omitidos} ya existían)` : ''), 'ok');
   else if (!navigator.onLine) msg('Sin conexión: guardado en el móvil, se enviará solo.', 'aviso');
   else msg('No se pudo enviar todavía: queda pendiente (ver aviso arriba).', 'aviso');
   // preparar el siguiente registro: se limpian bonsais, notas y detalle; se mantiene el tipo
@@ -431,7 +532,7 @@ async function cargarRecientes() {
   if (!navigator.onLine) { c.textContent = 'Sin conexión.'; return; }
   const { data, error } = await sb.from('eventos')
     .select('id,tipo,fecha,lote_id,metodo,num_riegos,notas,bonsais(codigo,nombre)')
-    .order('created_at', { ascending: false }).limit(40);
+    .order('created_at', { ascending: false }).limit(1000);
   if (error) { c.textContent = 'No se pudieron cargar: ' + error.message; return; }
   const grupos = []; const porLote = {};
   data.forEach(e => {
@@ -446,14 +547,18 @@ async function cargarRecientes() {
     const t = document.createElement('div'); t.className = 't';
     t.textContent = e.tipo + (e.tipo === 'Riego' ? (e.metodo === 'Manual' ? ' manual' : ` automático ×${e.num_riegos}`) : '');
     const s = document.createElement('div'); s.className = 's';
-    const quien = g.items.length === 1
-      ? (e.bonsais ? `${e.bonsais.codigo} · ${e.bonsais.nombre}` : '')
-      : `${g.items.length} bonsais: ` + g.items.map(x => x.bonsais && x.bonsais.codigo).filter(Boolean).sort((a, b) => a - b).join(', ');
-    s.textContent = `${quien} — ${new Date(e.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}` + (e.notas ? ` — ${e.notas}` : '');
+    const cods = [...new Set(g.items.map(x => x.bonsais && x.bonsais.codigo).filter(Boolean))].sort((x, y) => x - y);
+    const quien = cods.length === 1 ? (e.bonsais ? `${e.bonsais.codigo} · ${e.bonsais.nombre}` : '')
+      : `${cods.length} bonsais: ` + cods.slice(0, 10).join(', ') + (cods.length > 10 ? '…' : '');
+    const fs = g.items.map(x => x.fecha).sort();
+    const dia = x => new Date(x).toLocaleDateString('es-ES', { dateStyle: 'short' });
+    const cuando = dia(fs[0]) === dia(fs[fs.length - 1]) ? new Date(e.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
+      : `del ${dia(fs[0])} al ${dia(fs[fs.length - 1])}`;
+    s.textContent = (g.items.length > 1 ? `${g.items.length} registros · ` : '') + `${quien} — ${cuando}` + (e.notas ? ` — ${e.notas}` : '');
     izq.append(t, s);
     const b = document.createElement('button'); b.textContent = 'Borrar';
     b.onclick = async () => {
-      if (!confirm(g.items.length > 1 ? `¿Borrar este registro de ${g.items.length} bonsais?` : '¿Borrar este registro?')) return;
+      if (!confirm(g.items.length > 1 ? `¿Borrar estos ${g.items.length} registros?` : '¿Borrar este registro?')) return;
       const r = e.lote_id ? await sb.from('eventos').delete().eq('lote_id', e.lote_id) : await sb.from('eventos').delete().eq('id', e.id);
       if (r.error) msg('No se pudo borrar: ' + r.error.message, 'error'); else cargarRecientes();
     };
