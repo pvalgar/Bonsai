@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bonsai · Registro</title>
+<style>
+  :root { --verde:#2f5d3a; --verde-claro:#e8f0e9; --borde:#cfd6d0; --fondo:#f6f7f5; --error:#a12626; --ok:#1f6b34; --aviso:#8a5a00; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font:16px/1.4 system-ui, sans-serif; background:var(--fondo); color:#222; padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+  header { position:sticky; top:0; z-index:5; background:var(--verde); color:#fff; padding:10px 14px; padding-top:calc(10px + env(safe-area-inset-top)); display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  header h1 { margin:0; font-size:18px; }
+  header .der { display:flex; align-items:center; gap:8px; font-size:13px; }
+  header button { background:transparent; border:1px solid #fff8; color:#fff; padding:5px 10px; font-size:13px; }
+  #red { padding:2px 8px; border-radius:10px; background:#fff3; font-size:12px; }
+  #red.off { background:#a12626; }
+  button { font:inherit; padding:10px 14px; border-radius:8px; border:1px solid var(--verde); background:var(--verde); color:#fff; cursor:pointer; }
+  button.sec { background:#fff; color:var(--verde); }
+  button:disabled { opacity:.5; }
+  input, select, textarea { font:inherit; width:100%; padding:10px; border:1px solid var(--borde); border-radius:8px; background:#fff; }
+  textarea { min-height:70px; resize:vertical; }
+  label { display:block; font-size:13px; color:#444; margin-bottom:3px; }
+  .hidden { display:none !important; }
+
+  #login { max-width:340px; margin:50px auto; background:#fff; padding:22px; border-radius:12px; border:1px solid var(--borde); }
+  #login h2 { margin-top:0; } #login .campo { margin-bottom:12px; }
+
+  main { max-width:620px; margin:0 auto; padding:10px 12px; }
+  .panel { background:#fff; border:1px solid var(--borde); border-radius:12px; padding:12px; margin-bottom:12px; }
+  .panel h2 { margin:0 0 10px; font-size:15px; color:var(--verde); display:flex; justify-content:space-between; align-items:center; }
+  .panel h2 small { color:#666; font-weight:400; }
+  .campo { margin-bottom:10px; } .campo:last-child { margin-bottom:0; }
+  .dos { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tres { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+
+  .tipos { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .tipos button { background:#fff; color:#222; border-color:var(--borde); padding:12px 4px; font-size:14px; }
+  .tipos button.on { background:var(--verde); color:#fff; border-color:var(--verde); }
+
+  .zonas { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+  .zonas button { padding:5px 10px; font-size:13px; border-radius:16px; background:#fff; color:var(--verde); }
+  .zonas button.on { background:var(--verde-claro); }
+  .acciones { display:flex; gap:8px; margin-top:8px; }
+  .acciones button { flex:1; padding:7px; font-size:14px; }
+  #lista-bonsais { display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; margin-top:8px; max-height:300px; overflow:auto; }
+  #lista-bonsais button { background:#fff; color:#222; border-color:var(--borde); text-align:left; padding:8px 10px; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #lista-bonsais button.on { background:var(--verde-claro); border-color:var(--verde); font-weight:600; }
+  #lista-bonsais button b { color:var(--verde); }
+
+  #barra { position:fixed; left:0; right:0; bottom:0; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:#fffe; border-top:1px solid var(--borde); backdrop-filter:blur(4px); z-index:6; }
+  #barra .interior { max-width:620px; margin:0 auto; }
+  #barra button { width:100%; font-size:17px; padding:14px; }
+  #msg { max-width:620px; margin:0 auto 8px; text-align:center; font-size:14px; min-height:0; }
+  #msg.error { color:var(--error); } #msg.ok { color:var(--ok); } #msg.aviso { color:var(--aviso); }
+
+  #pendientes { background:#fff7e0; border:1px solid #e6c870; color:var(--aviso); border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:14px; }
+  #pendientes .linea { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px; }
+  #pendientes .err { color:var(--error); font-size:13px; }
+  #pendientes button { padding:5px 10px; font-size:13px; }
+
+  .reciente { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-top:1px solid #eee; font-size:14px; }
+  .reciente:first-of-type { border-top:0; }
+  .reciente .t { font-weight:600; } .reciente .s { color:#666; font-size:12px; }
+  .reciente button { padding:4px 9px; font-size:13px; background:#fff; color:var(--error); border-color:#e3b5b5; flex:none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌳 Bonsai</h1>
+  <div class="der"><span id="red">en línea</span><span id="usuario"></span><button id="btn-salir" class="hidden">Salir</button></div>
+</header>
+
+<!-- ===== Inicio de sesión ===== -->
+<section id="login" class="hidden">
+  <h2>Iniciar sesión</h2>
+  <form id="form-login">
+    <div class="campo"><label for="email">Correo</label><input id="email" type="email" autocomplete="username" required></div>
+    <div class="campo"><label for="pass">Contraseña</label><input id="pass" type="password" autocomplete="current-password" required></div>
+    <button type="submit" style="width:100%">Entrar</button>
+    <p id="login-msg" style="color:#a12626"></p>
+  </form>
+</section>
+
+<!-- ===== Aplicación ===== -->
+<main id="app" class="hidden">
+
+  <div id="pendientes" class="hidden"></div>
+
+  <div class="panel">
+    <h2>1. ¿Qué has hecho?</h2>
+    <div id="tipos" class="tipos"></div>
+  </div>
+
+  <div class="panel">
+    <h2>2. Bonsais <small id="contador">0 elegidos</small></h2>
+    <input id="buscar" type="search" placeholder="Buscar por número o nombre" autocomplete="off">
+    <div id="zonas" class="zonas"></div>
+    <div class="acciones">
+      <button type="button" id="btn-todos" class="sec">Todos</button>
+      <button type="button" id="btn-ninguno" class="sec">Ninguno</button>
+    </div>
+    <div id="lista-bonsais"></div>
+  </div>
+
+  <div class="panel hidden" id="panel-detalle">
+    <h2>3. Detalle</h2>
+    <div id="detalle"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Cuándo y notas</h2>
+    <div class="campo">
+      <label for="fecha">Fecha y hora</label>
+      <div style="display:flex; gap:8px">
+        <input id="fecha" type="datetime-local">
+        <button type="button" id="btn-ahora" class="sec" style="flex:none">Ahora</button>
+      </div>
+    </div>
+    <div class="campo"><label for="notas">Notas (opcional)</label><textarea id="notas"></textarea></div>
+  </div>
+
+  <div class="panel">
+    <h2>Últimos registros <button type="button" id="btn-recientes" class="sec" style="padding:4px 10px;font-size:13px">Actualizar</button></h2>
+    <div id="recientes"></div>
+  </div>
+</main>
+
+<div id="barra" class="hidden">
+  <div id="msg"></div>
+  <div class="interior"><button id="btn-guardar" type="button" disabled>Guardar</button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Solo la URL y la clave publishable (pública). NUNCA pegar aquí la clave secret / service_role.
+const SUPABASE_URL = 'https://rglkiuycwnvillvrmnfs.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Uc9OdPhfDrgAR0hGg2k39w_VbsJpC1L';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+const pad = (n, l = 2) => String(n).padStart(l, '0');
+const TIPOS_BASE = ['Riego', 'Abono', 'Tratamiento', 'Medida', 'Poda mantenimiento', 'Pinzado', 'Poda estructural', 'Trasplante', 'Corte raíz', 'Alambrado', 'Enfermedad', 'Nota'];
+const CON_DETALLE = ['Riego', 'Abono', 'Tratamiento', 'Medida'];
+
+const estado = { tipos: [], bonsais: [], elegidos: new Set(), tipo: null, zonaSel: new Set(), guardando: false, sincronizando: false };
+
+// ---------- utilidades ----------
+function guardarLocal(k, v) { try { localStorage.setItem('bonsai.' + k, JSON.stringify(v)); } catch (e) {} }
+function leerLocal(k, def) { try { const v = localStorage.getItem('bonsai.' + k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() :
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+function aLocalInput(d) { return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function msg(t, tipo) { const m = $('msg'); m.textContent = t || ''; m.className = tipo || ''; }
+function num(v) { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n; }
+function esRed(e) { return !!e && !e.code && !e.status; }       // fallo de conexión, no de la base de datos
+function sesionCaducada(e) { return !!e && (e.status === 401 || e.code === 'PGRST301' || /jwt/i.test(e.message || '')); }
+
+function actualizarRed() {
+  const r = $('red'); r.textContent = navigator.onLine ? 'en línea' : 'sin conexión'; r.classList.toggle('off', !navigator.onLine);
+}
+window.addEventListener('online', () => { actualizarRed(); sincronizar(); });
+window.addEventListener('offline', actualizarRed);
+
+// ---------- sesión ----------
+async function mostrarSegunSesion(sesion) {
+  const dentro = !!sesion;
+  $('login').classList.toggle('hidden', dentro);
+  $('app').classList.toggle('hidden', !dentro);
+  $('barra').classList.toggle('hidden', !dentro);
+  $('btn-salir').classList.toggle('hidden', !dentro);
+  $('usuario').textContent = '';
+  if (dentro) { await iniciar(); }
+}
+$('form-login').addEventListener('submit', async ev => {
+  ev.preventDefault(); $('login-msg').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
+  if (error) $('login-msg').textContent = 'No se pudo entrar: ' + error.message;
+});
+$('btn-salir').addEventListener('click', () => {
+  if (cola().length && !confirm('Hay registros sin enviar. Se conservarán en este móvil hasta que vuelvas a entrar. ¿Salir?')) return;
+  sb.auth.signOut();
+});
+// Sin devolver la promesa y fuera del callback: consultar Supabase dentro de él puede bloquear la sesión.
+sb.auth.onAuthStateChange((_ev, s) => { setTimeout(() => mostrarSegunSesion(s), 0); });
+sb.auth.getSession().then(({ data }) => mostrarSegunSesion(data.session));
+
+// ---------- datos de apoyo (con copia local para usar sin conexión) ----------
+async function cargarApoyo() {
+  estado.tipos = leerLocal('tipos', TIPOS_BASE);
+  estado.bonsais = leerLocal('bonsais', []);
+  pintarTipos(); pintarZonas(); pintarBonsais();
+  if (!navigator.onLine) return;
+
+  const [t, b, z] = await Promise.all([
+    sb.from('tipos_evento').select('nombre'),
+    sb.from('bonsais').select('id,codigo,nombre').eq('activa', true).order('codigo'),
+    sb.from('bonsai_zona').select('bonsai_id, zonas(nombre)').is('hasta', null),
+  ]);
+  if (!t.error && t.data.length) {
+    const nombres = t.data.map(x => x.nombre);
+    // primero los habituales en su orden, luego el resto alfabético
+    estado.tipos = [...TIPOS_BASE.filter(n => nombres.includes(n)), ...nombres.filter(n => !TIPOS_BASE.includes(n)).sort()];
+    guardarLocal('tipos', estado.tipos);
+  }
+  if (!b.error) {
+    const zonaDe = {};
+    if (!z.error) z.data.forEach(r => { if (r.zonas) zonaDe[r.bonsai_id] = r.zonas.nombre; });
+    estado.bonsais = b.data.map(x => ({ ...x, zona: zonaDe[x.id] || null }));
+    guardarLocal('bonsais', estado.bonsais);
+    estado.elegidos = new Set([...estado.elegidos].filter(id => estado.bonsais.some(x => x.id === id)));
+  } else if (sesionCaducada(b.error)) { msg('La sesión ha caducado: vuelve a entrar.', 'error'); }
+  pintarTipos(); pintarZonas(); pintarBonsais();
+}
+
+// ---------- 1. tipo ----------
+function pintarTipos() {
+  const c = $('tipos'); c.replaceChildren();
+  estado.tipos.forEach(n => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+    b.classList.toggle('on', n === estado.tipo);
+    b.onclick = () => { estado.tipo = n; guardarLocal('ultimoTipo', n); pintarTipos(); pintarDetalle(); actualizarBoton(); };
+    c.appendChild(b);
+  });
+}
+
+// ---------- 2. bonsais ----------
+function pintarZonas() {
+  const c = $('zonas'); c.replaceChildren();
+  const zonas = [...new Set(estado.bonsais.map(b => b.zona).filter(Boolean))].sort();
+  zonas.forEach(z => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = z;
+    const ids = estado.bonsais.filter(x => x.zona === z).map(x => x.id);
+    b.classList.toggle('on', ids.length && ids.every(id => estado.elegidos.has(id)));
+    b.onclick = () => {
+      const todos = ids.every(id => estado.elegidos.has(id));
+      ids.forEach(id => todos ? estado.elegidos.delete(id) : estado.elegidos.add(id));
+      pintarBonsais(); pintarZonas(); actualizarBoton();
+    };
+    c.appendChild(b);
+  });
+}
+function filtrados() {
+  const q = $('buscar').value.trim().toLowerCase();
+  return estado.bonsais.filter(b => !q || String(b.codigo) === q || String(b.codigo).startsWith(q) || b.nombre.toLowerCase().includes(q));
+}
+function pintarBonsais() {
+  const c = $('lista-bonsais'); c.replaceChildren();
+  const lista = filtrados();
+  if (!lista.length) { const p = document.createElement('div'); p.style.cssText = 'grid-column:1/-1;color:#666;font-size:14px'; p.textContent = estado.bonsais.length ? 'Sin resultados.' : 'No hay bonsais (¿primera vez sin conexión?).'; c.appendChild(p); }
+  lista.forEach(b => {
+    const bt = document.createElement('button'); bt.type = 'button';
+    const n = document.createElement('b'); n.textContent = b.codigo;
+    bt.append(n, ' ' + b.nombre); bt.title = b.nombre;
+    bt.classList.toggle('on', estado.elegidos.has(b.id));
+    bt.onclick = () => { estado.elegidos.has(b.id) ? estado.elegidos.delete(b.id) : estado.elegidos.add(b.id); bt.classList.toggle('on'); pintarZonas(); actualizarBoton(); };
+    c.appendChild(bt);
+  });
+  actualizarBoton();
+}
+$('buscar').addEventListener('input', pintarBonsais);
+$('btn-todos').onclick = () => { filtrados().forEach(b => estado.elegidos.add(b.id)); pintarBonsais(); pintarZonas(); };
+$('btn-ninguno').onclick = () => { estado.elegidos.clear(); pintarBonsais(); pintarZonas(); };
+
+// ---------- 3. detalle según el tipo ----------
+function campo(id, etiqueta, tipo, extra = {}) {
+  const d = document.createElement('div'); d.className = 'campo';
+  const l = document.createElement('label'); l.htmlFor = id; l.textContent = etiqueta;
+  const i = document.createElement('input'); i.id = id; i.type = tipo;
+  if (tipo === 'number') { i.inputMode = 'decimal'; i.step = 'any'; i.min = '0'; }
+  Object.entries(extra).forEach(([k, v]) => i[k] = v);
+  d.append(l, i); return d;
+}
+function pintarDetalle() {
+  const c = $('detalle'); c.replaceChildren();
+  const t = estado.tipo;
+  $('panel-detalle').classList.toggle('hidden', !CON_DETALLE.includes(t));
+  if (t === 'Riego') {
+    const d = document.createElement('div'); d.className = 'campo';
+    d.innerHTML = '<label for="metodo">Tipo de riego</label><select id="metodo"><option>Manual</option><option>Automático</option></select>';
+    c.appendChild(d);
+    const nr = campo('num_riegos', 'Nº de riegos del día', 'number', { value: '1', min: '1', step: '1' });
+    nr.id = 'caja-riegos'; nr.classList.add('hidden'); c.appendChild(nr);
+    const nota = document.createElement('div'); nota.id = 'nota-riego'; nota.style.cssText = 'font-size:12px;color:#666';
+    c.appendChild(nota);
+    const ver = () => { const m = $('metodo').value === 'Manual';
+      $('caja-riegos').classList.toggle('hidden', m);
+      nota.textContent = m ? 'Un riego manual: se guarda con la fecha y hora de abajo.' : 'Riego automático: un registro por bonsai y día, con el número de riegos de ese día.'; };
+    $('metodo').onchange = ver; ver();
+  } else if (t === 'Abono') {
+    c.appendChild(campo('composicion', 'Composición (p. ej. NPK 6-6-6, orgánico)', 'text', { value: leerLocal('abono_comp', ''), autocomplete: 'off' }));
+    c.appendChild(campo('abono_ml_l', 'ml de abono por litro de agua', 'number', { value: leerLocal('abono_ml', '') }));
+  } else if (t === 'Tratamiento') {
+    c.appendChild(campo('producto', 'Producto', 'text', { value: leerLocal('trat_prod', ''), autocomplete: 'off' }));
+    c.appendChild(campo('trat_cant', 'Cantidad', 'number', { value: leerLocal('trat_cant', '') }));
+  } else if (t === 'Medida') {
+    const g = document.createElement('div'); g.className = 'tres';
+    g.append(campo('altura', 'Altura (cm)', 'number'), campo('ancho', 'Ancho (cm)', 'number'), campo('grosor', 'Grosor tronco (cm)', 'number'));
+    c.appendChild(g);
+  }
+}
+
+// ---------- fecha ----------
+function ahora() { $('fecha').value = aLocalInput(new Date()); }
+$('btn-ahora').onclick = ahora;
+
+// ---------- construir el registro ----------
+function construirFilas() {
+  const t = estado.tipo;
+  if (!t) throw new Error('Elige qué has hecho.');
+  if (!estado.elegidos.size) throw new Error('Elige al menos un bonsai.');
+  const f = new Date($('fecha').value);
+  if (isNaN(f)) throw new Error('Indica la fecha y la hora.');
+  const notas = $('notas').value.trim() || null;
+  const base = { tipo: t, fecha: f.toISOString(), notas };
+  const g = id => $(id) ? $(id).value : '';
+  let extra = {};
+  if (t === 'Riego') {
+    const m = g('metodo');
+    if (m === 'Manual') extra = { metodo: 'Manual', num_riegos: 1 };
+    else { const n = parseInt(g('num_riegos'), 10); if (!(n > 0)) throw new Error('Indica cuántos riegos.'); extra = { metodo: 'Automático', num_riegos: n }; }
+  } else if (t === 'Abono') {
+    const c = g('composicion').trim(), ml = num(g('abono_ml_l'));
+    if (!c) throw new Error('Indica la composición del abono.');
+    if (!(ml > 0)) throw new Error('Indica los ml de abono por litro.');
+    extra = { composicion: c, abono_ml_l: ml };
+  } else if (t === 'Tratamiento') {
+    const p = g('producto').trim(), q = num(g('trat_cant'));
+    if (!p) throw new Error('Indica el producto.');
+    if (!(q > 0)) throw new Error('Indica la cantidad.');
+    extra = { producto: p, tratamiento_cantidad: q };
+  } else if (t === 'Medida') {
+    const a = num(g('altura')), w = num(g('ancho')), r = num(g('grosor'));
+    if ([a, w, r].every(v => v === null)) throw new Error('Indica al menos una medida.');
+    if ([a, w, r].some(v => v !== null && !(v > 0))) throw new Error('Las medidas deben ser mayores que 0.');
+    extra = { altura_cm: a, ancho_cm: w, grosor_tronco_cm: r };
+  } else if (t === 'Nota' && !notas) throw new Error('Escribe la nota.');
+  const lote = estado.elegidos.size > 1 ? uuid() : null;
+  return [...estado.elegidos].map(id => ({ id: uuid(), bonsai_id: id, lote_id: lote, ...base, ...extra }));
+}
+
+// ---------- cola de envío (sin conexión) ----------
+const cola = () => leerLocal('cola', []);
+const guardarCola = q => guardarLocal('cola', q);
+
+function pintarPendientes() {
+  const q = cola(), p = $('pendientes');
+  p.classList.toggle('hidden', !q.length); p.replaceChildren();
+  if (!q.length) return;
+  const n = q.reduce((s, e) => s + e.rows.length, 0);
+  const t = document.createElement('div'); t.textContent = `⏳ ${n} registro(s) sin enviar. Se guardan en este móvil y se envían solos al volver la conexión.`;
+  p.appendChild(t);
+  q.forEach((e, i) => {
+    const l = document.createElement('div'); l.className = 'linea';
+    const s = document.createElement('span');
+    s.textContent = `${e.rows[0].tipo} · ${e.rows.length} bonsai(s) · ${new Date(e.rows[0].fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}`;
+    if (e.error) { const er = document.createElement('div'); er.className = 'err'; er.textContent = e.error; s.appendChild(er); }
+    const b = document.createElement('button'); b.className = 'sec'; b.textContent = 'Descartar';
+    b.onclick = () => { if (confirm('¿Descartar este registro sin enviarlo?')) { const c = cola(); c.splice(i, 1); guardarCola(c); pintarPendientes(); } };
+    l.append(s, b); p.appendChild(l);
+  });
+  const r = document.createElement('div'); r.className = 'linea';
+  const bt = document.createElement('button'); bt.textContent = 'Reintentar ahora'; bt.onclick = sincronizar;
+  r.appendChild(bt); p.appendChild(r);
+}
+
+async function sincronizar() {
+  if (estado.sincronizando || !navigator.onLine) return;
+  estado.sincronizando = true;
+  let enviados = 0;
+  try {
+    for (;;) {
+      const q = cola(); const e = q.find(x => !x.error);
+      if (!e) break;
+      const { error } = await sb.from('eventos').insert(e.rows);
+      const fallo = error && error.code !== '23505';  // 23505 = ya estaba guardado: se da por enviado
+      if (fallo && esRed(error)) break;               // sin conexión: se reintenta luego
+      if (fallo && sesionCaducada(error)) { msg('Sesión caducada: sal y vuelve a entrar. Los registros se conservan.', 'error'); break; }
+      const resto = cola().filter(x => x.rows[0].id !== e.rows[0].id);
+      if (fallo) { e.error = error.message; resto.push(e); }   // error real (p. ej. una restricción): se muestra y se aparta
+      else enviados++;
+      guardarCola(resto);
+    }
+  } finally { estado.sincronizando = false; }
+  pintarPendientes();
+  if (enviados) { msg(`✔ ${enviados} envío(s) sincronizado(s)`, 'ok'); cargarRecientes(); }
+}
+
+// ---------- guardar ----------
+function actualizarBoton() {
+  const n = estado.elegidos.size;
+  $('contador').textContent = n === 1 ? '1 elegido' : `${n} elegidos`;
+  const b = $('btn-guardar');
+  b.disabled = estado.guardando || !estado.tipo || !n;
+  b.textContent = !estado.tipo ? 'Elige qué has hecho' : !n ? 'Elige bonsais' : `Guardar ${estado.tipo.toLowerCase()} (${n})`;
+}
+$('btn-guardar').addEventListener('click', async () => {
+  let filas;
+  try { filas = construirFilas(); } catch (e) { msg(e.message, 'error'); return; }
+  // recordar valores habituales
+  const t = estado.tipo, v = id => $(id) ? $(id).value : '';
+  if (t === 'Abono') { guardarLocal('abono_comp', v('composicion')); guardarLocal('abono_ml', v('abono_ml_l')); }
+  if (t === 'Tratamiento') { guardarLocal('trat_prod', v('producto')); guardarLocal('trat_cant', v('trat_cant')); }
+
+  estado.guardando = true; actualizarBoton();
+  const q = cola(); q.push({ rows: filas }); guardarCola(q);   // primero a la cola: no se pierde nada si falla la red
+  msg('Guardando…');
+  await sincronizar();
+  const pendiente = cola().some(e => e.rows[0].id === filas[0].id);
+  if (!pendiente) msg(`✔ Guardado en ${filas.length} bonsai(s)`, 'ok');
+  else if (!navigator.onLine) msg('Sin conexión: guardado en el móvil, se enviará solo.', 'aviso');
+  else msg('No se pudo enviar todavía: queda pendiente (ver aviso arriba).', 'aviso');
+  // preparar el siguiente registro: se limpian bonsais, notas y detalle; se mantiene el tipo
+  if (!pendiente || !navigator.onLine) { estado.elegidos.clear(); $('notas').value = ''; pintarBonsais(); pintarZonas(); pintarDetalle(); ahora(); }
+  estado.guardando = false; actualizarBoton(); pintarPendientes();
+  setTimeout(() => { if ($('msg').className === 'ok') msg(''); }, 4000);
+});
+
+// ---------- últimos registros ----------
+async function cargarRecientes() {
+  const c = $('recientes');
+  if (!navigator.onLine) { c.textContent = 'Sin conexión.'; return; }
+  const { data, error } = await sb.from('eventos')
+    .select('id,tipo,fecha,lote_id,metodo,num_riegos,notas,bonsais(codigo,nombre)')
+    .order('created_at', { ascending: false }).limit(40);
+  if (error) { c.textContent = 'No se pudieron cargar: ' + error.message; return; }
+  const grupos = []; const porLote = {};
+  data.forEach(e => {
+    if (e.lote_id) { if (!porLote[e.lote_id]) { porLote[e.lote_id] = { e, items: [] }; grupos.push(porLote[e.lote_id]); } porLote[e.lote_id].items.push(e); }
+    else grupos.push({ e, items: [e] });
+  });
+  c.replaceChildren();
+  if (!grupos.length) { c.textContent = 'Todavía no hay registros.'; return; }
+  grupos.slice(0, 15).forEach(g => {
+    const e = g.e, d = document.createElement('div'); d.className = 'reciente';
+    const izq = document.createElement('div');
+    const t = document.createElement('div'); t.className = 't';
+    t.textContent = e.tipo + (e.tipo === 'Riego' ? (e.metodo === 'Manual' ? ' manual' : ` automático ×${e.num_riegos}`) : '');
+    const s = document.createElement('div'); s.className = 's';
+    const quien = g.items.length === 1
+      ? (e.bonsais ? `${e.bonsais.codigo} · ${e.bonsais.nombre}` : '')
+      : `${g.items.length} bonsais: ` + g.items.map(x => x.bonsais && x.bonsais.codigo).filter(Boolean).sort((a, b) => a - b).join(', ');
+    s.textContent = `${quien} — ${new Date(e.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}` + (e.notas ? ` — ${e.notas}` : '');
+    izq.append(t, s);
+    const b = document.createElement('button'); b.textContent = 'Borrar';
+    b.onclick = async () => {
+      if (!confirm(g.items.length > 1 ? `¿Borrar este registro de ${g.items.length} bonsais?` : '¿Borrar este registro?')) return;
+      const r = e.lote_id ? await sb.from('eventos').delete().eq('lote_id', e.lote_id) : await sb.from('eventos').delete().eq('id', e.id);
+      if (r.error) msg('No se pudo borrar: ' + r.error.message, 'error'); else cargarRecientes();
+    };
+    d.append(izq, b); c.appendChild(d);
+  });
+}
+$('btn-recientes').onclick = cargarRecientes;
+
+// ---------- arranque ----------
+let iniciado = false;
+async function iniciar() {
+  if (!iniciado) {
+    iniciado = true;
+    const ult = leerLocal('ultimoTipo', null); if (ult) estado.tipo = ult;
+    ahora(); pintarDetalle();
+  }
+  await cargarApoyo();
+  if (estado.tipo && !estado.tipos.includes(estado.tipo)) estado.tipo = null;
+  pintarTipos(); pintarDetalle(); actualizarBoton(); pintarPendientes();
+  await sincronizar();
+  cargarRecientes();
+}
+actualizarRed();
+setInterval(() => { if (cola().some(e => !e.error)) sincronizar(); }, 30000);   // reintento periódico
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { sincronizar(); } });
+
+</script>
+</body>
+</html>
