@@ -7,7 +7,7 @@
     ['especies.html',        'Especies'],
     ['caracteristicas.html', 'Características'],
     ['fotos.html',           'Fotos'],
-    ['../pwa/',              'Eventos'],
+    ['registro.html',              'Eventos'],
   ];
   const actual = location.pathname.split('/').pop() || 'index.html';
   const nav = document.createElement('nav'); nav.id = 'menu'; nav.setAttribute('aria-label', 'Secciones');
