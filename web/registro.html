@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-pagina="registro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,13 +7,7 @@
 <style>
   :root { --verde:#2f5d3a; --verde-claro:#e8f0e9; --borde:#cfd6d0; --fondo:#f6f7f5; --error:#a12626; --ok:#1f6b34; --aviso:#8a5a00; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { margin:0; font:16px/1.4 system-ui, sans-serif; background:var(--fondo); color:#222; padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
-  header { position:sticky; top:0; z-index:5; background:var(--verde); color:#fff; padding:10px 14px; padding-top:calc(10px + env(safe-area-inset-top)); display:flex; align-items:center; justify-content:space-between; gap:8px; }
-  header h1 { margin:0; font-size:18px; }
-  header .der { display:flex; align-items:center; gap:8px; font-size:13px; }
-  header button { background:transparent; border:1px solid #fff8; color:#fff; padding:5px 10px; font-size:13px; }
-  #red { padding:2px 8px; border-radius:10px; background:#fff3; font-size:12px; }
-  #red.off { background:#a12626; }
+  body { margin:0; font:16px/1.4 system-ui, sans-serif; background:var(--fondo); color:#222; padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
   button { font:inherit; padding:10px 14px; border-radius:8px; border:1px solid var(--verde); background:var(--verde); color:#fff; cursor:pointer; }
   button.sec { background:#fff; color:var(--verde); }
   button:disabled { opacity:.5; }
@@ -62,14 +56,28 @@
   .reciente:first-of-type { border-top:0; }
   .reciente .t { font-weight:600; } .reciente .s { color:#666; font-size:12px; }
   .reciente button { padding:4px 9px; font-size:13px; background:#fff; color:var(--error); border-color:#e3b5b5; flex:none; }
+
+  /* ajustes sobre estilo.css (los ID ganan a sus reglas generales) */
+  html[data-pagina="registro"] #tipos button { min-height:50px; padding:4px 6px; border-radius:14px; font-size:14px; line-height:1.15; background:#fff; color:var(--texto); border:1.5px solid var(--borde); }
+  html[data-pagina="registro"] #tipos button.on { background:var(--verde); color:#fff; border-color:var(--verde); }
+  html[data-pagina="registro"] #zonas button { min-height:36px; padding:0 14px; font-size:14px; background:#fff; color:var(--verde); border:1.5px solid var(--borde); }
+  html[data-pagina="registro"] #zonas button.on { background:var(--verde-claro); border-color:var(--verde); }
+  html[data-pagina="registro"] #lista-bonsais button { display:block; min-height:44px; padding:0 12px; border-radius:12px; line-height:41px; text-align:left; font-size:15px; background:#fff; color:var(--texto); border:1.5px solid var(--borde); }
+  html[data-pagina="registro"] #lista-bonsais button.on { background:var(--verde-claro); border-color:var(--verde); font-weight:700; }
+  html[data-pagina="registro"] #pendientes button, html[data-pagina="registro"] #recientes button, html[data-pagina="registro"] #btn-recientes { min-height:36px; padding:0 14px; font-size:14px; }
+  html[data-pagina="registro"] #recientes button { background:#fff; color:var(--error); border-color:#e3b5b5; }
+  html[data-pagina="registro"] #barra #btn-guardar { min-height:54px; font-size:18px; }
+  html[data-pagina="registro"] #pendientes { border-radius:16px; }
 </style>
+<link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 
 <header>
-  <h1>🌳 Bonsai</h1>
-  <div class="der"><span id="red">en línea</span><span id="usuario"></span><button id="btn-salir" class="hidden">Salir</button></div>
+  <h1>🌳 Bonsai · Registro</h1>
+  <div><span id="usuario"></span> <button id="btn-salir" class="hidden">Salir</button></div>
 </header>
+<script src="nav.js"></script>
 
 <!-- ===== Inicio de sesión ===== -->
 <section id="login" class="hidden">
@@ -87,7 +95,7 @@
 
   <div id="pendientes" class="hidden"></div>
 
-  <div class="panel">
+  <div class="panel" id="panel-tipo">
     <h2>1. ¿Qué has hecho?</h2>
     <div id="tipos" class="tipos"></div>
   </div>
@@ -157,7 +165,8 @@ function esRed(e) { return !!e && !e.code && !e.status; }       // fallo de cone
 function sesionCaducada(e) { return !!e && (e.status === 401 || e.code === 'PGRST301' || /jwt/i.test(e.message || '')); }
 
 function actualizarRed() {
-  const r = $('red'); r.textContent = navigator.onLine ? 'en línea' : 'sin conexión'; r.classList.toggle('off', !navigator.onLine);
+  const r = $('red'); if (!r) return;
+  r.textContent = navigator.onLine ? 'en línea' : 'sin conexión'; r.classList.toggle('off', !navigator.onLine);
 }
 window.addEventListener('online', () => { actualizarRed(); sincronizar(); });
 window.addEventListener('offline', actualizarRed);
