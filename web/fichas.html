@@ -56,10 +56,13 @@
   a.boton { display:inline-block; padding:7px 14px; border-radius:6px; background:var(--verde); color:#fff; text-decoration:none; }
 
   /* ---- visor ---- */
-  .v-cabecera { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:18px; }
-  .v-portada { margin:0; flex:0 1 260px; }
-  .v-portada img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:14px; }
-  .v-resumen { flex:1 1 300px; display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; align-content:start; }
+  /* retrato (fotos verticales) junto al resumen; la foto se ve entera, sin recortar */
+  .v-cabecera { display:grid; grid-template-columns:300px minmax(0,1fr); gap:16px; align-items:start; margin-bottom:18px; }
+  .v-cabecera > .v-resumen:only-child { grid-column:1 / -1; }
+  .v-portada { margin:0; min-width:0; }
+  .v-portada img { display:block; width:100%; aspect-ratio:3/4; object-fit:contain; border-radius:14px; background:var(--panel, var(--verde-claro)); }
+  .v-resumen { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; align-content:start; }
+  @media (max-width:1100px){ .v-cabecera { grid-template-columns:minmax(0,1fr); } .v-portada { width:min(100%,300px); justify-self:center; } }
   .v-dato { background:var(--panel, var(--verde-claro)); border-radius:14px; padding:10px 12px; display:flex; flex-direction:column; min-width:0; overflow-wrap:anywhere; }
   .v-rot, .v-sub { font-size:13px; color:var(--gris, #666); }
   .v-pestanas, .v-chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
@@ -71,8 +74,7 @@
   .v-ev { display:flex; flex-wrap:wrap; gap:2px 8px; margin-top:4px; overflow-wrap:anywhere; }
   .v-notas { flex-basis:100%; white-space:pre-wrap; font-style:italic; }
   .v-fotos { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-  .v-mini img { display:block; width:110px; height:110px; object-fit:cover; border-radius:12px; }
-  @media (max-width:760px){ .v-portada { flex-basis:100%; } }
+  .v-mini img { display:block; width:96px; height:128px; object-fit:contain; border-radius:12px; background:var(--panel, var(--verde-claro)); }
   .v-error { color:var(--error); }
   #lupa { border:0; padding:0; background:#111; color:#fff; border-radius:12px; max-width:96vw; max-height:96vh; }
   #lupa::backdrop { background:#000c; }
