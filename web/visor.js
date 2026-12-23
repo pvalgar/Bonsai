@@ -1,5 +1,5 @@
-// Visor de un bonsai: foto principal, resumen de cuidados, ficha y línea de tiempo.
-// Solo lee datos. Se usa desde fichas.html: Visor.mostrar({ sb, bonsai, zonas, ficha, contenedor }).
+// Visor de un bonsai: foto principal, resumen de cuidados, ficha (con la especie) y línea de tiempo.
+// Solo lee datos. Se usa desde fichas.html: Visor.mostrar({ sb, bonsai, especie, zonas, ficha, contenedor }).
 const Visor = (() => {
   const BUCKET = 'fotos';
   const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -9,6 +9,31 @@ const Visor = (() => {
     ['salud', 'Salud'], ['medida', 'Medidas'], ['otro', 'Otros'],
   ];
   const MESES_POR_TANDA = 12;
+  const TAXONOMIA = [
+    ['reino', 'Reino'], ['filo', 'Filo (división)'], ['clase', 'Clase'], ['orden', 'Orden'], ['familia', 'Familia'],
+    ['genero', 'Género'], ['epiteto_especifico', 'Epíteto específico'], ['autoria', 'Autoría'], ['cultivar', 'Cultivar'],
+  ];
+  // Mismas etiquetas que caracteristicas.html. Un campo nuevo allí se añade también aquí.
+  const rango = (a, b) => c => c[a] ? (c[a] === c[b] ? MESES[c[a] - 1] : `de ${MESES[c[a] - 1]} a ${MESES[c[b] - 1]}`) : null;
+  const CARACT = [
+    ['Hoja', [
+      ['follaje', 'Duración del follaje'], ['division_limbo', 'División del limbo'], ['incision_limbo', 'Incisión del limbo'],
+      ['forma_hoja', 'Forma general'], ['nervadura', 'Nervadura'], ['apice_hoja', 'Ápice'], ['base_hoja', 'Base'],
+      ['borde_hoja', 'Borde o margen'], ['insercion_hoja', 'Pecíolo e inserción'], ['disposicion_hojas', 'Disposición en el tallo'],
+      ['consistencia_hoja', 'Textura y consistencia'], ['indumento_hoja', 'Superficie (indumento)'],
+      ['funcion_hoja', 'Función (hojas modificadas)'], ['color_hoja', 'Color de la hoja'], ['color_otono', 'Color en otoño']]],
+    ['Tronco y porte', [
+      ['color_corteza', 'Color de la corteza'], ['textura_corteza', 'Textura de la corteza'], ['porte', 'Porte'],
+      ['velocidad_crecimiento', 'Velocidad de crecimiento']]],
+    ['Flor y fruto', [
+      ['color_flor', 'Color de la flor'], [rango('floracion_desde', 'floracion_hasta'), 'Floración'], ['fruto', 'Fruto']]],
+    ['Cultivo', [
+      ['luz', 'Luz'], ['necesidad_riego', 'Necesidad de riego'], ['tolerancia_poda', 'Tolerancia a la poda'],
+      [c => c.temp_min_c != null ? num(c.temp_min_c) + ' °C' : null, 'Temperatura mínima'],
+      [rango('trasplante_desde', 'trasplante_hasta'), 'Trasplante'], ['plagas_comunes', 'Plagas comunes'],
+      ['estilos_recomendados', 'Estilos recomendados']]],
+    ['Otros datos', [['descripcion', 'Descripción'], ['fuente', 'Fuente de la información']]],
+  ];
   let turno = 0;            // descarta respuestas de un bonsai que ya no está seleccionado
   let pestana = 'historial', filtro = 'todo';
 
@@ -63,12 +88,14 @@ const Visor = (() => {
       if (data.length < 1000) return filas;
     }
   }
-  async function cargar(sb, id) {
-    const [eventos, fotos, zonas] = await Promise.all([
+  async function cargar(sb, id, especieId) {
+    const [eventos, fotos, zonas, caract] = await Promise.all([
       todas(() => sb.from('eventos').select('*').eq('bonsai_id', id).order('fecha', { ascending: false }).order('id')),
       todas(() => sb.from('fotos').select('id,numero,fecha_foto,ruta_storage,ruta_original,ancho,alto')
         .eq('bonsai_id', id).order('fecha_foto', { ascending: false }).order('numero', { ascending: false })),
       todas(() => sb.from('bonsai_zona').select('zona_id,desde,hasta').eq('bonsai_id', id).order('desde')),
+      // si fallan las características, el resto se ve igual
+      sb.from('especie_caracteristicas').select('*').eq('especie_id', especieId).maybeSingle(),
     ]);
     if (fotos.length) {                    // bucket privado: URLs firmadas de 1 hora
       const urls = new Map();
@@ -79,7 +106,7 @@ const Visor = (() => {
       }
       fotos.forEach(f => { f.url = urls.get(f.ruta_storage); f.dia = diaMadrid(f.fecha_foto); });
     }
-    return { eventos, fotos, zonas };
+    return { eventos, fotos, zonas, caract };
   }
 
   // Convierte eventos, fotos e hitos en entradas {dia, cat, titulo, texto, notas, foto}
@@ -244,17 +271,48 @@ const Visor = (() => {
     return caja;
   }
 
-  async function mostrar({ sb, bonsai, zonas, ficha, contenedor }) {
+  // ---------- especie ----------
+  function datos(pares) {                 // lista de [etiqueta, valor]; los vacíos no salen
+    const dl = el('dl', 'datos');
+    pares.filter(([, v]) => v !== null && v !== undefined && v !== '').forEach(([k, v]) => {
+      const par = el('div', String(v).length > 60 ? 'v-largo' : '');
+      par.append(el('dt', '', k), el('dd', '', String(v))); dl.appendChild(par);
+    });
+    return dl;
+  }
+  function seccionEspecie(especie, caract) {
+    const caja = el('div');
+    if (!especie) return caja;
+    caja.append(el('h3', 'v-titulo', 'Clasificación de la especie'), datos(TAXONOMIA.map(([c, t]) => [t, especie[c]])),
+      el('h3', 'v-titulo', 'Características de la especie'));
+    if (caract.error) {
+      caja.appendChild(el('p', 'v-error', 'No se pudieron cargar las características: ' + caract.error.message));
+      return caja;
+    }
+    const c = caract.data || {};
+    let alguna = false;
+    CARACT.forEach(([grupo, campos]) => {
+      const dl = datos(campos.map(([col, t]) => [t, typeof col === 'function' ? col(c) : c[col]]));
+      if (!dl.children.length) return;
+      alguna = true;
+      caja.append(el('h4', 'v-grupo', grupo), dl);
+    });
+    if (!alguna) caja.appendChild(el('p', 'nota', 'Esta especie todavía no tiene características anotadas.'));
+    return caja;
+  }
+
+  async function mostrar({ sb, bonsai, especie, zonas, ficha, contenedor }) {
     const mio = ++turno;
     contenedor.replaceChildren(el('p', 'nota', 'Cargando historial…'));
     let d = null, fallo = null;
-    try { d = await cargar(sb, bonsai.id); } catch (e) { fallo = e; }
+    try { d = await cargar(sb, bonsai.id, bonsai.especie_id); } catch (e) { fallo = e; }
     if (mio !== turno) return;
     if (fallo) {                                           // la ficha se ve aunque falle el historial
       const p = el('p', 'v-error', 'No se pudo cargar el historial: ' + (fallo.message || fallo));
       contenedor.replaceChildren(p, ficha);
       return;
     }
+    ficha.appendChild(seccionEspecie(especie, d.caract));
     const nombres = new Map(zonas.map(z => [z.id, z.nombre]));
     const cabecera = el('div', 'v-cabecera');
     const portada = d.fotos.find(f => f.url);

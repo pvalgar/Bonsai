@@ -75,6 +75,9 @@
   .v-notas { flex-basis:100%; white-space:pre-wrap; font-style:italic; }
   .v-fotos { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   .v-mini img { display:block; width:96px; height:128px; object-fit:contain; border-radius:12px; background:var(--panel, var(--verde-claro)); }
+  .v-titulo { font:600 19px Fredoka, sans-serif; margin:26px 0 10px; }
+  .v-grupo { font-size:14px; margin:14px 0 8px; color:var(--verde); }
+  html[data-pagina] dl.datos > div.v-largo { grid-column:1 / -1; }
   .v-error { color:var(--error); }
   #lupa { border:0; padding:0; background:#111; color:#fff; border-radius:12px; max-width:96vw; max-height:96vh; }
   #lupa::backdrop { background:#000c; }
@@ -242,11 +245,11 @@ function pintarDetalle() {
   });
   const ac = document.createElement('div'); ac.className = 'acciones';
   [['Editar ficha', 'ficha.html?id=' + encodeURIComponent(b.id)],
-   ['Características de la especie', 'caracteristicas.html?especie=' + encodeURIComponent(b.especie_id)]].forEach(([txt, href]) => {
+   ['Editar características', 'caracteristicas.html?especie=' + encodeURIComponent(b.especie_id)]].forEach(([txt, href]) => {
     const a = document.createElement('a'); a.className = 'boton'; a.textContent = txt; a.href = href; ac.appendChild(a);
   });
   const ficha = document.createElement('div'); ficha.append(dl, ac);
-  Visor.mostrar({ sb, bonsai: b, zonas: estado.zonas, ficha, contenedor: $('detalle') });
+  Visor.mostrar({ sb, bonsai: b, especie: esp, zonas: estado.zonas, ficha, contenedor: $('detalle') });
 }
 </script>
 </body>
